@@ -14,6 +14,8 @@ import {
   Lock,
   Eye,
   EyeOff,
+  Loader2,
+  AlertCircle,
 } from "lucide-react";
 
 import type {
@@ -32,6 +34,8 @@ type FarmaceuticoModalProps = {
   sedes: SedeFarmacia[];
   onCerrar: () => void;
   onGuardar: (datos: FarmaceuticoFormData) => void;
+  guardando?: boolean;
+  errorServidor?: string;
 };
 
 type ErroresFormulario = Partial<
@@ -50,6 +54,8 @@ const INPUT_STYLE = `
   placeholder:text-[#94A3B8]
   focus:border-[#0755D8]
   focus:ring-2 focus:ring-[#0755D8]/10
+  disabled:cursor-not-allowed
+  disabled:opacity-60
 `;
 
 const LABEL_STYLE =
@@ -65,12 +71,15 @@ export default function FarmaceuticoModal({
   sedes,
   onCerrar,
   onGuardar,
+  guardando = false,
+  errorServidor = "",
 }: FarmaceuticoModalProps) {
   const editando = Boolean(farmaceutico);
 
   const dialogRef = useRef<HTMLDialogElement>(null);
 
-  const [mostrarPassword, setMostrarPassword] = useState(false);
+  const [mostrarPassword, setMostrarPassword] =
+    useState(false);
 
   const [formulario, setFormulario] =
     useState<FarmaceuticoFormData>({
@@ -110,6 +119,16 @@ export default function FarmaceuticoModal({
   }, []);
 
   // =======================================================
+  // CIERRE DEL MODAL
+  // =======================================================
+
+  function manejarCierre() {
+    if (guardando) return;
+
+    onCerrar();
+  }
+
+  // =======================================================
   // ACTUALIZAR CAMPOS
   // =======================================================
 
@@ -119,6 +138,8 @@ export default function FarmaceuticoModal({
     campo: K,
     valor: FarmaceuticoFormData[K]
   ) {
+    if (guardando) return;
+
     setFormulario((anterior) => ({
       ...anterior,
       [campo]: valor,
@@ -165,7 +186,9 @@ export default function FarmaceuticoModal({
         "Ingresa un correo electrónico válido.";
     }
 
-    if (!/^\d{10}$/.test(formulario.telefono.trim())) {
+    if (
+      !/^\d{10}$/.test(formulario.telefono.trim())
+    ) {
       nuevosErrores.telefono =
         "Ingresa un teléfono de 10 dígitos.";
     }
@@ -224,8 +247,12 @@ export default function FarmaceuticoModal({
   // GUARDAR FORMULARIO
   // =======================================================
 
-  function manejarEnvio(event: FormEvent<HTMLFormElement>) {
+  function manejarEnvio(
+    event: FormEvent<HTMLFormElement>
+  ) {
     event.preventDefault();
+
+    if (guardando) return;
 
     if (!validarFormulario()) {
       return;
@@ -239,6 +266,7 @@ export default function FarmaceuticoModal({
       correo: formulario.correo.trim().toLowerCase(),
       telefono: formulario.telefono.trim(),
       password: formulario.password?.trim(),
+      estado: editando ? formulario.estado : "ACTIVO",
     });
   }
 
@@ -260,13 +288,18 @@ export default function FarmaceuticoModal({
     ) : null;
   }
 
+  // =======================================================
+  // RENDERIZADO DEL MODAL
+  // =======================================================
+
   return (
     <dialog
       ref={dialogRef}
       aria-labelledby="farmaceutico-modal-title"
+      aria-busy={guardando}
       onCancel={(event) => {
         event.preventDefault();
-        onCerrar();
+        manejarCierre();
       }}
       className="
         fixed inset-0 m-auto
@@ -281,6 +314,7 @@ export default function FarmaceuticoModal({
         backdrop:backdrop-blur-sm
       "
     >
+
       {/* ENCABEZADO */}
 
       <div className="flex items-start justify-between gap-3 border-b border-[#E3EBF5] px-5 py-5 sm:px-6">
@@ -290,14 +324,21 @@ export default function FarmaceuticoModal({
           <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#E8F1FF] text-[#0755D8]">
 
             {editando ? (
-              <UserRoundPen size={25} aria-hidden="true" />
+              <UserRoundPen
+                size={25}
+                aria-hidden="true"
+              />
             ) : (
-              <UserPlus size={25} aria-hidden="true" />
+              <UserPlus
+                size={25}
+                aria-hidden="true"
+              />
             )}
 
           </div>
 
           <div>
+
             <h2
               id="farmaceutico-modal-title"
               className="text-lg font-extrabold"
@@ -312,15 +353,22 @@ export default function FarmaceuticoModal({
                 ? "Actualiza la información del empleado."
                 : "Registra un nuevo empleado de la EPS."}
             </p>
+
           </div>
 
         </div>
 
         <button
           type="button"
-          onClick={onCerrar}
+          onClick={manejarCierre}
+          disabled={guardando}
           aria-label="Cerrar formulario"
-          className="cursor-pointer rounded-lg p-2 text-[#64748B] hover:bg-[#F1F5F9]"
+          className="
+            cursor-pointer rounded-lg p-2
+            text-[#64748B] hover:bg-[#F1F5F9]
+            disabled:cursor-not-allowed
+            disabled:opacity-40
+          "
         >
           <X size={22} aria-hidden="true" />
         </button>
@@ -333,402 +381,493 @@ export default function FarmaceuticoModal({
 
         <div className="space-y-5 px-5 py-5 sm:px-6">
 
-          {/* INFORMACIÓN PERSONAL */}
+          {/* ERROR DEL BACKEND */}
 
-          <div>
+          {errorServidor && (
+            <div
+              role="alert"
+              className="
+                flex items-start gap-3
+                rounded-xl border border-[#FECACA]
+                bg-[#FFF5F5] p-3
+              "
+            >
 
-            <h3 className="mb-3 text-sm font-bold text-[#14285B]">
-              Información personal
-            </h3>
-
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-
-              {/* NOMBRES */}
-
-              <div>
-                <label
-                  htmlFor="nombres"
-                  className={LABEL_STYLE}
-                >
-                  Nombres *
-                </label>
-
-                <input
-                  id="nombres"
-                  type="text"
-                  required
-                  maxLength={80}
-                  value={formulario.nombres}
-                  onChange={(event) =>
-                    actualizarCampo(
-                      "nombres",
-                      event.target.value
-                    )
-                  }
-                  aria-invalid={Boolean(errores.nombres)}
-                  aria-describedby={
-                    errores.nombres
-                      ? "error-nombres"
-                      : undefined
-                  }
-                  placeholder="Ej. María"
-                  className={INPUT_STYLE}
-                />
-
-                {mostrarError("nombres")}
-              </div>
-
-              {/* APELLIDOS */}
+              <AlertCircle
+                size={20}
+                aria-hidden="true"
+                className="mt-0.5 shrink-0 text-[#DC2626]"
+              />
 
               <div>
-                <label
-                  htmlFor="apellidos"
-                  className={LABEL_STYLE}
-                >
-                  Apellidos *
-                </label>
 
-                <input
-                  id="apellidos"
-                  type="text"
-                  required
-                  maxLength={80}
-                  value={formulario.apellidos}
-                  onChange={(event) =>
-                    actualizarCampo(
-                      "apellidos",
-                      event.target.value
-                    )
-                  }
-                  aria-invalid={Boolean(errores.apellidos)}
-                  aria-describedby={
-                    errores.apellidos
-                      ? "error-apellidos"
-                      : undefined
-                  }
-                  placeholder="Ej. Gómez"
-                  className={INPUT_STYLE}
-                />
+                <p className="text-sm font-semibold text-[#B91C1C]">
+                  No se pudo guardar la información
+                </p>
 
-                {mostrarError("apellidos")}
+                <p className="mt-1 text-xs leading-relaxed text-[#B91C1C]">
+                  {errorServidor}
+                </p>
+
               </div>
 
-              {/* DOCUMENTO */}
+            </div>
+          )}
 
-              <div>
-                <label
-                  htmlFor="numeroDocumento"
-                  className={LABEL_STYLE}
-                >
-                  Número de documento *
-                </label>
+          <fieldset
+            disabled={guardando}
+            className="min-w-0 space-y-5 border-0 p-0"
+          >
 
-                <input
-                  id="numeroDocumento"
-                  type="text"
-                  inputMode="numeric"
-                  required
-                  maxLength={15}
-                  value={formulario.numeroDocumento}
-                  onChange={(event) =>
-                    actualizarCampo(
-                      "numeroDocumento",
-                      event.target.value.replace(/\D/g, "")
-                    )
-                  }
-                  aria-invalid={Boolean(
-                    errores.numeroDocumento
-                  )}
-                  aria-describedby={
-                    errores.numeroDocumento
-                      ? "error-numeroDocumento"
-                      : undefined
-                  }
-                  placeholder="Número de identificación"
-                  className={INPUT_STYLE}
-                />
+            {/* INFORMACIÓN PERSONAL */}
 
-                {mostrarError("numeroDocumento")}
-              </div>
+            <div>
 
-              {/* TELÉFONO */}
+              <h3 className="mb-3 text-sm font-bold text-[#14285B]">
+                Información personal
+              </h3>
 
-              <div>
-                <label
-                  htmlFor="telefono"
-                  className={LABEL_STYLE}
-                >
-                  Teléfono *
-                </label>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
 
-                <input
-                  id="telefono"
-                  type="tel"
-                  inputMode="numeric"
-                  required
-                  maxLength={10}
-                  value={formulario.telefono}
-                  onChange={(event) =>
-                    actualizarCampo(
-                      "telefono",
-                      event.target.value.replace(/\D/g, "")
-                    )
-                  }
-                  aria-invalid={Boolean(errores.telefono)}
-                  aria-describedby={
-                    errores.telefono
-                      ? "error-telefono"
-                      : undefined
-                  }
-                  placeholder="3001234567"
-                  className={INPUT_STYLE}
-                />
+                {/* NOMBRES */}
 
-                {mostrarError("telefono")}
-              </div>
+                <div>
 
-              {/* CORREO ELECTRÓNICO */}
-
-              <div className="sm:col-span-2">
-                <label
-                  htmlFor="correo"
-                  className={LABEL_STYLE}
-                >
-                  Correo electrónico *
-                </label>
-
-                <input
-                  id="correo"
-                  type="email"
-                  required
-                  maxLength={254}
-                  value={formulario.correo}
-                  onChange={(event) =>
-                    actualizarCampo(
-                      "correo",
-                      event.target.value
-                    )
-                  }
-                  aria-invalid={Boolean(errores.correo)}
-                  aria-describedby={
-                    errores.correo
-                      ? "error-correo"
-                      : undefined
-                  }
-                  placeholder="farmaceutico@correo.com"
-                  className={INPUT_STYLE}
-                />
-
-                {mostrarError("correo")}
-              </div>
-
-              {/* CONTRASEÑA INICIAL (SOLO CREACIÓN) */}
-
-              {!editando && (
-                <div className="sm:col-span-2">
                   <label
-                    htmlFor="password"
+                    htmlFor="nombres"
                     className={LABEL_STYLE}
                   >
-                    Contraseña inicial *
+                    Nombres *
+                  </label>
+
+                  <input
+                    id="nombres"
+                    type="text"
+                    required
+                    maxLength={80}
+                    value={formulario.nombres}
+                    onChange={(event) =>
+                      actualizarCampo(
+                        "nombres",
+                        event.target.value
+                      )
+                    }
+                    aria-invalid={Boolean(errores.nombres)}
+                    aria-describedby={
+                      errores.nombres
+                        ? "error-nombres"
+                        : undefined
+                    }
+                    placeholder="Ej. María"
+                    className={INPUT_STYLE}
+                  />
+
+                  {mostrarError("nombres")}
+
+                </div>
+
+                {/* APELLIDOS */}
+
+                <div>
+
+                  <label
+                    htmlFor="apellidos"
+                    className={LABEL_STYLE}
+                  >
+                    Apellidos *
+                  </label>
+
+                  <input
+                    id="apellidos"
+                    type="text"
+                    required
+                    maxLength={80}
+                    value={formulario.apellidos}
+                    onChange={(event) =>
+                      actualizarCampo(
+                        "apellidos",
+                        event.target.value
+                      )
+                    }
+                    aria-invalid={Boolean(errores.apellidos)}
+                    aria-describedby={
+                      errores.apellidos
+                        ? "error-apellidos"
+                        : undefined
+                    }
+                    placeholder="Ej. Gómez"
+                    className={INPUT_STYLE}
+                  />
+
+                  {mostrarError("apellidos")}
+
+                </div>
+
+                {/* DOCUMENTO */}
+
+                <div>
+
+                  <label
+                    htmlFor="numeroDocumento"
+                    className={LABEL_STYLE}
+                  >
+                    Número de documento *
+                  </label>
+
+                  <input
+                    id="numeroDocumento"
+                    type="text"
+                    inputMode="numeric"
+                    required
+                    maxLength={15}
+                    value={formulario.numeroDocumento}
+                    onChange={(event) =>
+                      actualizarCampo(
+                        "numeroDocumento",
+                        event.target.value.replace(/\D/g, "")
+                      )
+                    }
+                    aria-invalid={Boolean(
+                      errores.numeroDocumento
+                    )}
+                    aria-describedby={
+                      errores.numeroDocumento
+                        ? "error-numeroDocumento"
+                        : undefined
+                    }
+                    placeholder="Número de identificación"
+                    className={INPUT_STYLE}
+                  />
+
+                  {mostrarError("numeroDocumento")}
+
+                </div>
+
+                {/* TELÉFONO */}
+
+                <div>
+
+                  <label
+                    htmlFor="telefono"
+                    className={LABEL_STYLE}
+                  >
+                    Teléfono *
+                  </label>
+
+                  <input
+                    id="telefono"
+                    type="tel"
+                    inputMode="numeric"
+                    required
+                    maxLength={10}
+                    value={formulario.telefono}
+                    onChange={(event) =>
+                      actualizarCampo(
+                        "telefono",
+                        event.target.value.replace(/\D/g, "")
+                      )
+                    }
+                    aria-invalid={Boolean(errores.telefono)}
+                    aria-describedby={
+                      errores.telefono
+                        ? "error-telefono"
+                        : undefined
+                    }
+                    placeholder="3001234567"
+                    className={INPUT_STYLE}
+                  />
+
+                  {mostrarError("telefono")}
+
+                </div>
+
+                {/* CORREO ELECTRÓNICO */}
+
+                <div className="sm:col-span-2">
+
+                  <label
+                    htmlFor="correo"
+                    className={LABEL_STYLE}
+                  >
+                    Correo electrónico *
+                  </label>
+
+                  <input
+                    id="correo"
+                    type="email"
+                    required
+                    maxLength={254}
+                    value={formulario.correo}
+                    onChange={(event) =>
+                      actualizarCampo(
+                        "correo",
+                        event.target.value
+                      )
+                    }
+                    aria-invalid={Boolean(errores.correo)}
+                    aria-describedby={
+                      errores.correo
+                        ? "error-correo"
+                        : undefined
+                    }
+                    placeholder="farmaceutico@correo.com"
+                    className={INPUT_STYLE}
+                  />
+
+                  {mostrarError("correo")}
+
+                </div>
+
+                {/* CONTRASEÑA INICIAL */}
+
+                {!editando && (
+                  <div className="sm:col-span-2">
+
+                    <label
+                      htmlFor="password"
+                      className={LABEL_STYLE}
+                    >
+                      Contraseña inicial *
+                    </label>
+
+                    <div className="relative">
+
+                      <Lock
+                        size={18}
+                        aria-hidden="true"
+                        className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#0755D8]"
+                      />
+
+                      <input
+                        id="password"
+                        type={
+                          mostrarPassword
+                            ? "text"
+                            : "password"
+                        }
+                        required
+                        minLength={8}
+                        maxLength={72}
+                        autoComplete="new-password"
+                        value={formulario.password ?? ""}
+                        onChange={(event) =>
+                          actualizarCampo(
+                            "password",
+                            event.target.value
+                          )
+                        }
+                        aria-invalid={Boolean(
+                          errores.password
+                        )}
+                        aria-describedby={
+                          errores.password
+                            ? "error-password"
+                            : undefined
+                        }
+                        placeholder="Mínimo 8 caracteres"
+                        className={`${INPUT_STYLE} pl-10 pr-10`}
+                      />
+
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setMostrarPassword(
+                            (prev) => !prev
+                          )
+                        }
+                        aria-label={
+                          mostrarPassword
+                            ? "Ocultar contraseña"
+                            : "Mostrar contraseña"
+                        }
+                        className="
+                          absolute right-3 top-1/2
+                          -translate-y-1/2 cursor-pointer
+                          text-[#64748B]
+                          hover:text-[#0755D8]
+                          disabled:cursor-not-allowed
+                          disabled:opacity-40
+                        "
+                      >
+
+                        {mostrarPassword ? (
+                          <EyeOff
+                            size={17}
+                            aria-hidden="true"
+                          />
+                        ) : (
+                          <Eye
+                            size={17}
+                            aria-hidden="true"
+                          />
+                        )}
+
+                      </button>
+
+                    </div>
+
+                    {mostrarError("password")}
+
+                  </div>
+                )}
+
+              </div>
+
+            </div>
+
+            {/* INFORMACIÓN LABORAL */}
+
+            <div className="border-t border-[#E3EBF5] pt-4">
+
+              <h3 className="mb-3 text-sm font-bold">
+                Información laboral
+              </h3>
+
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+
+                {/* SEDE OBLIGATORIA */}
+
+                <div className="sm:col-span-2">
+
+                  <label
+                    htmlFor="sedeId"
+                    className={LABEL_STYLE}
+                  >
+                    Sede de farmacia *
                   </label>
 
                   <div className="relative">
-                    <Lock
+
+                    <Building2
                       size={18}
                       aria-hidden="true"
                       className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#0755D8]"
                     />
 
-                    <input
-                      id="password"
-                      type={mostrarPassword ? "text" : "password"}
+                    <select
+                      id="sedeId"
                       required
-                      minLength={8}
-                      maxLength={72}
-                      value={formulario.password ?? ""}
+                      value={formulario.sedeId}
                       onChange={(event) =>
                         actualizarCampo(
-                          "password",
-                          event.target.value
+                          "sedeId",
+                          Number(event.target.value)
                         )
                       }
-                      aria-invalid={Boolean(errores.password)}
+                      aria-invalid={Boolean(errores.sedeId)}
                       aria-describedby={
-                        errores.password
-                          ? "error-password"
+                        errores.sedeId
+                          ? "error-sedeId"
                           : undefined
                       }
-                      placeholder="Mínimo 8 caracteres"
-                      className={`${INPUT_STYLE} pl-10 pr-10`}
-                    />
-
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setMostrarPassword((prev) => !prev)
-                      }
-                      aria-label={
-                        mostrarPassword
-                          ? "Ocultar contraseña"
-                          : "Mostrar contraseña"
-                      }
-                      className="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer text-[#64748B] hover:text-[#0755D8]"
+                      className={`${INPUT_STYLE} cursor-pointer pl-10`}
                     >
-                      {mostrarPassword ? (
-                        <EyeOff size={17} aria-hidden="true" />
-                      ) : (
-                        <Eye size={17} aria-hidden="true" />
-                      )}
-                    </button>
+
+                      <option value={0} disabled>
+                        Selecciona una sede
+                      </option>
+
+                      {sedesActivas.map((sede) => (
+                        <option
+                          key={sede.id}
+                          value={sede.id}
+                        >
+                          {sede.nombre} - {sede.ciudad}
+                        </option>
+                      ))}
+
+                    </select>
+
                   </div>
 
-                  {mostrarError("password")}
+                  {mostrarError("sedeId")}
+
                 </div>
-              )}
 
-            </div>
+                {/* ROL FIJO */}
 
-          </div>
+                <div>
 
-          {/* INFORMACIÓN LABORAL */}
+                  <label
+                    htmlFor="rol"
+                    className={LABEL_STYLE}
+                  >
+                    Rol asignado
+                  </label>
 
-          <div className="border-t border-[#E3EBF5] pt-4">
+                  <div className="relative">
 
-            <h3 className="mb-3 text-sm font-bold">
-              Información laboral
-            </h3>
+                    <ShieldCheck
+                      size={18}
+                      aria-hidden="true"
+                      className="absolute left-3 top-1/2 -translate-y-1/2 text-[#0755D8]"
+                    />
 
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <input
+                      id="rol"
+                      type="text"
+                      value="FARMACEUTICO"
+                      readOnly
+                      className={`${INPUT_STYLE} bg-[#E8F1FF] pl-10 font-semibold`}
+                    />
 
-              {/* SEDE OBLIGATORIA */}
+                  </div>
 
-              <div className="sm:col-span-2">
+                </div>
 
-                <label
-                  htmlFor="sedeId"
-                  className={LABEL_STYLE}
-                >
-                  Sede de farmacia *
-                </label>
+                {/* ESTADO DE LA CUENTA */}
 
-                <div className="relative">
+                <div>
 
-                  <Building2
-                    size={18}
-                    aria-hidden="true"
-                    className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#0755D8]"
-                  />
+                  <label
+                    htmlFor="estado"
+                    className={LABEL_STYLE}
+                  >
+                    Estado de la cuenta
+                  </label>
 
                   <select
-                    id="sedeId"
-                    required
-                    value={formulario.sedeId}
+                    id="estado"
+                    value={
+                      editando
+                        ? formulario.estado
+                        : "ACTIVO"
+                    }
+                    disabled={!editando || guardando}
                     onChange={(event) =>
                       actualizarCampo(
-                        "sedeId",
-                        Number(event.target.value)
+                        "estado",
+                        event.target.value === "ACTIVO"
+                          ? "ACTIVO"
+                          : "INACTIVO"
                       )
                     }
-                    aria-invalid={Boolean(errores.sedeId)}
-                    aria-describedby={
-                      errores.sedeId
-                        ? "error-sedeId"
-                        : undefined
-                    }
-                    className={`${INPUT_STYLE} cursor-pointer pl-10`}
+                    className={`${INPUT_STYLE} cursor-pointer`}
                   >
 
-                    <option value={0} disabled>
-                      Selecciona una sede
+                    <option value="ACTIVO">
+                      Activo
                     </option>
 
-                    {sedesActivas.map((sede) => (
-                      <option
-                        key={sede.id}
-                        value={sede.id}
-                      >
-                        {sede.nombre} - {sede.ciudad}
-                      </option>
-                    ))}
+                    <option value="INACTIVO">
+                      Inactivo
+                    </option>
 
                   </select>
 
-                </div>
-
-                {mostrarError("sedeId")}
-
-              </div>
-
-              {/* ROL FIJO */}
-
-              <div>
-
-                <label
-                  htmlFor="rol"
-                  className={LABEL_STYLE}
-                >
-                  Rol asignado
-                </label>
-
-                <div className="relative">
-
-                  <ShieldCheck
-                    size={18}
-                    aria-hidden="true"
-                    className="absolute left-3 top-1/2 -translate-y-1/2 text-[#0755D8]"
-                  />
-
-                  <input
-                    id="rol"
-                    type="text"
-                    value="FARMACEUTICO"
-                    readOnly
-                    className={`${INPUT_STYLE} bg-[#E8F1FF] pl-10 font-semibold`}
-                  />
+                  {!editando && (
+                    <p className="mt-1 text-xs text-[#64748B]">
+                      Puedes modificar el estado después del registro.
+                    </p>
+                  )}
 
                 </div>
-
-              </div>
-
-              {/* ESTADO DE LA CUENTA */}
-
-              <div>
-
-                <label
-                  htmlFor="estado"
-                  className={LABEL_STYLE}
-                >
-                  Estado de la cuenta
-                </label>
-
-                <select
-                  id="estado"
-                  value={formulario.estado}
-                  onChange={(event) =>
-                    actualizarCampo(
-                      "estado",
-                      event.target.value === "ACTIVO"
-                        ? "ACTIVO"
-                        : "INACTIVO"
-                    )
-                  }
-                  className={`${INPUT_STYLE} cursor-pointer`}
-                >
-                  <option value="ACTIVO">
-                    Activo
-                  </option>
-
-                  <option value="INACTIVO">
-                    Inactivo
-                  </option>
-                </select>
 
               </div>
 
             </div>
 
-          </div>
+          </fieldset>
 
           {/* MENSAJE INFORMATIVO */}
 
@@ -756,28 +895,61 @@ export default function FarmaceuticoModal({
 
           <button
             type="button"
-            onClick={onCerrar}
-            className="cursor-pointer rounded-xl border border-[#DCE5F0] bg-white px-5 py-2.5 text-sm font-semibold text-[#526582] transition-colors hover:bg-[#EDF2F8]"
+            onClick={manejarCierre}
+            disabled={guardando}
+            className="
+              cursor-pointer rounded-xl
+              border border-[#DCE5F0]
+              bg-white px-5 py-2.5
+              text-sm font-semibold text-[#526582]
+              transition-colors hover:bg-[#EDF2F8]
+              disabled:cursor-not-allowed
+              disabled:opacity-50
+            "
           >
             Cancelar
           </button>
 
           <button
             type="submit"
-            className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#0755D8] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#0647B8]"
+            disabled={guardando}
+            className="
+              inline-flex cursor-pointer
+              items-center justify-center gap-2
+              rounded-xl bg-[#0755D8]
+              px-5 py-2.5 text-sm
+              font-semibold text-white
+              transition-colors hover:bg-[#0647B8]
+              disabled:cursor-not-allowed
+              disabled:opacity-60
+            "
           >
 
-            {editando ? (
+            {guardando ? (
+              <Loader2
+                size={18}
+                aria-hidden="true"
+                className="animate-spin"
+              />
+            ) : editando ? (
               <Save size={18} aria-hidden="true" />
             ) : (
               <UserPlus size={18} aria-hidden="true" />
             )}
 
-            {editando
-              ? "Guardar cambios"
-              : "Crear farmacéutico"}
+            {guardando
+              ? "Guardando..."
+              : editando
+                ? "Guardar cambios"
+                : "Crear farmacéutico"}
 
           </button>
+
+          <span role="status" className="sr-only">
+            {guardando
+              ? "Guardando información del farmacéutico."
+              : ""}
+          </span>
 
         </div>
 
