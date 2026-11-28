@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Inter } from "next/font/google";
+import { useState } from "react";
 
 import {
   Bell,
@@ -15,6 +16,8 @@ import {
   ShieldCheck,
   User,
   UsersRound,
+  Menu,
+  X,
 } from "lucide-react";
 
 import type { LucideIcon } from "lucide-react";
@@ -23,18 +26,18 @@ import type { ReactNode } from "react";
 import LogoutButton from "@/features/auth/components/LogoutButton";
 import SidebarWaves from "@/components/layout/SidebarWaves";
 
-// ========================================
+// =========================================================
 // FUENTE
-// ========================================
+// =========================================================
 
 const titleFont = Inter({
   subsets: ["latin"],
   weight: ["700", "800"],
 });
 
-// ========================================
+// =========================================================
 // TIPOS
-// ========================================
+// =========================================================
 
 type NavItem = {
   href: string;
@@ -49,9 +52,9 @@ type DashboardShellProps = {
   children: ReactNode;
 };
 
-// ========================================
+// =========================================================
 // NAVEGACIÓN DEL PACIENTE
-// ========================================
+// =========================================================
 
 const MAIN_NAV: NavItem[] = [
   {
@@ -86,9 +89,9 @@ const MAIN_NAV: NavItem[] = [
   },
 ];
 
-// ========================================
+// =========================================================
 // NAVEGACIÓN DE CUENTA
-// ========================================
+// =========================================================
 
 const ACCOUNT_NAV: NavItem[] = [
   {
@@ -103,9 +106,9 @@ const ACCOUNT_NAV: NavItem[] = [
   },
 ];
 
-// ========================================
+// =========================================================
 // ESTILOS
-// ========================================
+// =========================================================
 
 const FOCUS =
   "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
@@ -124,9 +127,9 @@ const ACTIVE_STYLE =
 const INACTIVE_STYLE =
   "text-white/90 hover:bg-white/10";
 
-// ========================================
+// =========================================================
 // LOGO
-// ========================================
+// =========================================================
 
 function Logo() {
   return (
@@ -156,9 +159,9 @@ function Logo() {
   );
 }
 
-// ========================================
+// =========================================================
 // IDENTIFICAR LA RUTA ACTIVA
-// ========================================
+// =========================================================
 
 function useActiveNavigation() {
   const pathname = usePathname();
@@ -212,14 +215,16 @@ function useActiveNavigation() {
   return { isActive };
 }
 
-// ========================================
+// =========================================================
 // ELEMENTOS DEL MENÚ
-// ========================================
+// =========================================================
 
 function NavigationItems({
   items,
+  onNavigate,
 }: {
   items: NavItem[];
+  onNavigate?: () => void;
 }) {
   const { isActive } = useActiveNavigation();
 
@@ -232,6 +237,7 @@ function NavigationItems({
           <li key={href}>
             <Link
               href={href}
+              onClick={onNavigate}
               aria-current={active ? "page" : undefined}
               className={`${NAV_LINK} ${
                 active ? ACTIVE_STYLE : INACTIVE_STYLE
@@ -252,11 +258,15 @@ function NavigationItems({
   );
 }
 
-// ========================================
+// =========================================================
 // TARJETA DE AYUDA
-// ========================================
+// =========================================================
 
-function HelpCard() {
+function HelpCard({
+  onNavigate,
+}: {
+  onNavigate?: () => void;
+}) {
   return (
     <div
       className="
@@ -290,6 +300,7 @@ function HelpCard() {
 
       <Link
         href="/soporte"
+        onClick={onNavigate}
         className={`
           mt-3 flex w-full
           items-center justify-center
@@ -307,9 +318,9 @@ function HelpCard() {
   );
 }
 
-// ========================================
+// =========================================================
 // SIDEBAR ESCRITORIO
-// ========================================
+// =========================================================
 
 function Sidebar({ name }: { name: string }) {
   return (
@@ -412,7 +423,7 @@ function Sidebar({ name }: { name: string }) {
           </span>
         </div>
 
-        {/* COMPONENTE REUTILIZABLE DE CIERRE DE SESIÓN */}
+        {/* CIERRE DE SESIÓN */}
 
         <LogoutButton
           iconSize={20}
@@ -423,95 +434,149 @@ function Sidebar({ name }: { name: string }) {
   );
 }
 
-// ========================================
-// BARRA MÓVIL
-// ========================================
+// =========================================================
+// MENÚ RESPONSIVE (CELULAR Y TABLET)
+// =========================================================
 
-function MobileBar() {
-  const { isActive } = useActiveNavigation();
+function MobileBar({ name }: { name: string }) {
+  const [open, setOpen] = useState(false);
+
+  const closeMenu = () => setOpen(false);
 
   return (
     <header
       className="
-        shrink-0
-        bg-gradient-to-b
-        from-[#0B1F5C] to-[#0F2A75]
-        px-4 pb-3 pt-3
-        text-white
+        sticky top-0 z-40
+        bg-[#0B1F5C]
+        text-white shadow-md
         lg:hidden
       "
     >
-      <div className="flex items-center justify-between gap-3">
+      {/* ENCABEZADO MÓVIL */}
+
+      <div className="flex items-center justify-between gap-3 px-4 py-3">
         <Link
           href="/dashboard"
+          onClick={closeMenu}
           className={`flex items-center gap-3 rounded-full ${FOCUS}`}
         >
           <Logo />
         </Link>
 
-        <div className="flex items-center gap-2">
-          <span className="text-xs font-semibold text-[#C3D4F7]">
-            Paciente
-          </span>
+        {/* BOTÓN DEL MENÚ HAMBURGUESA */}
 
-          {/* CERRAR SESIÓN EN DISPOSITIVOS MÓVILES */}
-
-          <LogoutButton
-            iconOnly
-            iconSize={22}
-            className={`rounded-full p-2 text-white hover:bg-white/10 ${FOCUS}`}
-          />
-        </div>
+        <button
+          type="button"
+          onClick={() => setOpen((previous) => !previous)}
+          aria-label={open ? "Cerrar menú" : "Abrir menú"}
+          aria-expanded={open}
+          aria-controls="patient-mobile-navigation"
+          className={`rounded-xl p-2 hover:bg-white/10 ${FOCUS}`}
+        >
+          {open ? (
+            <X size={25} aria-hidden="true" />
+          ) : (
+            <Menu size={25} aria-hidden="true" />
+          )}
+        </button>
       </div>
 
-      <nav
-        aria-label="Navegación móvil del paciente"
-        className="mt-3"
+      {/* MENÚ DESPLEGABLE */}
+
+      <div
+        id="patient-mobile-navigation"
+        hidden={!open}
+        className="
+          max-h-[80dvh]
+          space-y-5
+          overflow-y-auto
+          overscroll-contain
+          border-t border-white/10
+          px-4 pb-5 pt-4
+        "
       >
-        <ul className="flex gap-2 overflow-x-auto pb-1">
-          {[...MAIN_NAV, ...ACCOUNT_NAV].map(
-            ({ href, label, icon: Icon }) => {
-              const active = isActive(href);
+        {/* IDENTIFICACIÓN DEL PANEL */}
 
-              return (
-                <li key={href} className="shrink-0">
-                  <Link
-                    href={href}
-                    aria-current={active ? "page" : undefined}
-                    className={`
-                      flex items-center gap-2
-                      rounded-xl px-3 py-2
-                      text-sm font-semibold
-                      transition-colors
-                      ${FOCUS}
-                      ${
-                        active
-                          ? ACTIVE_STYLE
-                          : INACTIVE_STYLE
-                      }
-                    `}
-                  >
-                    <Icon
-                      size={18}
-                      className="shrink-0"
-                      aria-hidden="true"
-                    />
+        <div className="rounded-2xl border border-white/10 bg-white/10 px-4 py-3">
+          <p
+            className={`${titleFont.className} text-base font-extrabold`}
+          >
+            Panel del paciente
+          </p>
 
-                    <span>{label}</span>
-                  </Link>
-                </li>
-              );
-            }
-          )}
-        </ul>
-      </nav>
+          <p className="mt-0.5 text-sm text-[#C3D4F7]">
+            Gestión de medicamentos
+          </p>
+        </div>
+
+        {/* MENÚ DE NAVEGACIÓN */}
+
+        <nav aria-label="Navegación móvil del paciente">
+          <p className="mb-3 px-3 text-[10px] font-bold uppercase tracking-[0.15em] text-blue-200/80">
+            Menú principal
+          </p>
+
+          <NavigationItems
+            items={MAIN_NAV}
+            onNavigate={closeMenu}
+          />
+
+          {/* NAVEGACIÓN DE CUENTA */}
+
+          <p className="mb-2 mt-4 flex items-center gap-3 px-4 text-xs font-bold text-[#C3D4F7]">
+            Cuenta
+
+            <span
+              aria-hidden="true"
+              className="h-px flex-1 bg-white/20"
+            />
+          </p>
+
+          <NavigationItems
+            items={ACCOUNT_NAV}
+            onNavigate={closeMenu}
+          />
+        </nav>
+
+        {/* TARJETA DE SOPORTE */}
+
+        <HelpCard onNavigate={closeMenu} />
+
+        {/* PERFIL DEL PACIENTE */}
+
+        <div className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.07] p-3">
+          <span
+            aria-hidden="true"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#0876E9]"
+          >
+            <User size={21} />
+          </span>
+
+          <div className="min-w-0">
+            <p className="truncate text-sm font-semibold">
+              {name}
+            </p>
+
+            <p className="mt-0.5 text-xs text-blue-200">
+              Paciente
+            </p>
+          </div>
+        </div>
+
+        {/* CIERRE DE SESIÓN */}
+
+        <LogoutButton
+          iconSize={20}
+          className={`${NAV_LINK} text-white hover:bg-white/10`}
+        />
+      </div>
     </header>
   );
 }
 
-// ========================================
+// =========================================================
 // DASHBOARD SHELL
-// ========================================
+// =========================================================
 
 export default function DashboardShell({
   usuario,
@@ -519,9 +584,16 @@ export default function DashboardShell({
 }: DashboardShellProps) {
   return (
     <div className="flex min-h-dvh flex-col bg-[#F5F9FF] text-[#14285B] lg:flex-row">
-      <MobileBar />
+
+      {/* MENÚ MÓVIL */}
+
+      <MobileBar name={usuario.nombreCompleto} />
+
+      {/* MENÚ LATERAL DE ESCRITORIO */}
 
       <Sidebar name={usuario.nombreCompleto} />
+
+      {/* CONTENIDO PRINCIPAL */}
 
       <main className="min-w-0 flex-1">
         {children}
