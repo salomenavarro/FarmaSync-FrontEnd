@@ -96,6 +96,7 @@ export default function FarmaceuticosView() {
 
     setModalAbierto(false);
     setFarmaceuticoSeleccionado(null);
+    setErrorAccion("");
   }
 
   // =======================================================
@@ -351,7 +352,7 @@ export default function FarmaceuticosView() {
 
       {/* MENSAJE DE ERROR */}
 
-      {errorAccion && (
+      {errorAccion && !modalAbierto && (
         <div
           role="alert"
           className="
@@ -389,28 +390,30 @@ export default function FarmaceuticosView() {
 
       {/* ESTADO DE ACTUALIZACIÓN */}
 
-      {(guardarMutation.isPending ||
-        cambiarEstadoMutation.isPending) && (
-        <div
-          role="status"
-          className="
-            flex items-center gap-3
-            rounded-xl border border-[#D6E6FF]
-            bg-[#F0F6FF] px-4 py-3
-          "
-        >
-          <RefreshCw
-            size={18}
-            aria-hidden="true"
-            className="animate-spin text-[#0755D8]"
-          />
+      {!modalAbierto &&
+        (guardarMutation.isPending ||
+          cambiarEstadoMutation.isPending) && (
+          <div
+            role="status"
+            className="
+              flex items-center gap-3
+              rounded-xl border border-[#D6E6FF]
+              bg-[#F0F6FF] px-4 py-3
+            "
+          >
 
-          <p className="text-sm font-medium text-[#355784]">
-            Actualizando información...
-          </p>
+            <RefreshCw
+              size={18}
+              aria-hidden="true"
+              className="animate-spin text-[#0755D8]"
+            />
 
-        </div>
-      )}
+            <p className="text-sm font-medium text-[#355784]">
+              Actualizando información...
+            </p>
+
+          </div>
+        )}
 
       {/* TABLA DE FARMACÉUTICOS */}
 
@@ -433,6 +436,8 @@ export default function FarmaceuticosView() {
           sedes={sedes}
           onCerrar={cerrarModal}
           onGuardar={guardarFarmaceutico}
+          guardando={guardarMutation.isPending}
+          errorServidor={errorAccion}
         />
       )}
 
