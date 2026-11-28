@@ -1,27 +1,21 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
-import { solicitudesMock } from "../data/solicitudesMock";
-
+import { apiClient } from "@/lib/api";
+import type { EstadoReserva } from "@/features/reservas/types";
 import type {
   FiltrosSolicitudes,
+  IndicadoresSla,
+  IndicadoresSolicitudes,
   SolicitudFarmaceutico,
 } from "../types";
-
 import {
-  calcularIndicadoresSolicitudes,
-  calcularIndicadoresSla,
+  calcularMinutosTranscurridos,
   calcularNivelSla,
-  calcularMinutosEspera,
   formatearTiempoEspera,
   normalizarEstadoSolicitud,
-  esSolicitudPendiente,
 } from "../utils/solicitudes.utils";
-
-// =========================================================
-// FILTROS INICIALES
-// =========================================================
 
 const FILTROS_INICIALES: FiltrosSolicitudes = {
   busqueda: "",
@@ -31,9 +25,118 @@ const FILTROS_INICIALES: FiltrosSolicitudes = {
   fechaHasta: "",
 };
 
-// =========================================================
-// NORMALIZAR TEXTO PARA BÚSQUEDAS
-// =========================================================
+function extraerMensajeError(err: unknown, fallback: string): string {
+  const data = (
+    err as { response?: { data?: { message?: string | string[] } } }
+  )?.response?.data;
+
+  if (Array.isArray(data?.message)) {
+    return data.message.join(", ");
+  }
+  if (typeof data?.message === "string" && data.message.trim()) {
+    return data.message;
+  }
+  if (err instanceof Error && err.message.trim()) {
+    return err.message;
+  }
+  return fallback;
+}
+
+interface ReservaApiSede {
+  id: number;
+  codigoReserva: string;
+  numeroOrdenMedica?: string | null;
+  estado: EstadoReserva | string;
+  createdAt: string;
+  fechaRecogida?: string;
+  fechaLimite?: string;
+  entregadoAt?: string | null;
+  sede?: {
+    id: number;
+    nombre: string;
+    ciudad?: string;
+    direccion?: string;
+  };
+  medicamento?: {
+    id: number;
+    nombreGenerico?: string;
+    nombre?: string;
+    concentracion?: string | null;
+    presentacion?: string;
+  };
+  cantidad?: number;
+  user?: {
+    id: number;
+    nombreCompleto: string;
+    numeroDocumento?: string | null;
+  };
+  dependiente?: {
+    id: number;
+    nombres: string;
+    apellidos: string;
+    numeroDocumento?: string | null;
+  } | null;
+}
+
+interface OperacionSedeResponse {
+  sedeId: number;
+  totalPorAlistar: number;
+  semaforo: {
+    Verde: number;
+    Amarillo: number;
+    Rojo: number;
+  };
+  pendientesAlistamiento: ReservaApiSede[];
+  listasParaRetiro: ReservaApiSede[];
+}
+
+function mapearReservaApi(item: ReservaApiSede): SolicitudFarmaceutico {
+  const esDependiente = Boolean(item.dependiente);
+  const nombreBeneficiario = esDependiente
+    ? `${item.dependiente?.nombres ?? ""} ${item.dependiente?.apellidos ?? ""}`.trim() ||
+      item.user?.nombreCompleto ||
+      "Beneficiario"
+    : item.user?.nombreCompleto || "Paciente";
+
+  const documentoBeneficiario = esDependiente
+    ? item.dependiente?.numeroDocumento ?? ""
+    : item.user?.numeroDocumento ?? "";
+
+  return {
+    id: item.id,
+    codigo: item.codigoReserva,
+    numeroOrdenMedica: item.numeroOrdenMedica ?? "",
+    medicamento: {
+      id: item.medicamento?.id ?? 0,
+      nombre:
+        item.medicamento?.nombreGenerico ??
+        item.medicamento?.nombre ??
+        "Medicamento",
+      concentracion: item.medicamento?.concentracion ?? "",
+      presentacion: item.medicamento?.presentacion ?? "",
+      cantidad: item.cantidad ?? 1,
+    },
+    sede: {
+      id: item.sede?.id ?? 0,
+      nombre: item.sede?.nombre ?? "Sede asignada",
+      ciudad: item.sede?.ciudad ?? "",
+      direccion: item.sede?.direccion ?? "",
+    },
+    beneficiario: {
+      id: esDependiente
+        ? (item.dependiente?.id ?? 0)
+        : (item.user?.id ?? 0),
+      nombreCompleto: nombreBeneficiario,
+      numeroDocumento: documentoBeneficiario,
+      tipo: esDependiente ? "DEPENDIENTE" : "TITULAR",
+    },
+    estado: item.estado as EstadoReserva,
+    fechaCreacion: item.createdAt,
+    fechaRetiro: item.fechaRecogida ?? item.createdAt,
+    fechaVencimiento: item.fechaLimite ?? item.createdAt,
+    fechaEntrega: item.entregadoAt ?? undefined,
+  } as SolicitudFarmaceutico;
+}
 
 function normalizarTexto(texto: string): string {
   return texto
@@ -43,17 +146,11 @@ function normalizarTexto(texto: string): string {
     .trim();
 }
 
-// =========================================================
-// FORMATEAR FECHA PARA FILTROS
-// =========================================================
-
 function obtenerFechaLocal(fecha: string): string {
   const valor = new Date(fecha);
-
   if (Number.isNaN(valor.getTime())) {
     return "";
   }
-
   return new Intl.DateTimeFormat("en-CA", {
     timeZone: "America/Bogota",
     year: "numeric",
@@ -62,92 +159,163 @@ function obtenerFechaLocal(fecha: string): string {
   }).format(valor);
 }
 
-// =========================================================
-// HOOK DE SOLICITUDES
-// =========================================================
-
 export function useSolicitudes(codigoInicial = "") {
-  const [solicitudes, setSolicitudes] = useState<
-    SolicitudFarmaceutico[]
-  >([]);
+  const [solicitudes, setSolicitudes] = useState<SolicitudFarmaceutico[]>([]);
+  const [semaforoBackend, setSemaforoBackend] = useState<{
+    Verde: number;
+    Amarillo: number;
+    Rojo: number;
+  } | null>(null);
+  const [totalPorAlistarBackend, setTotalPorAlistarBackend] = useState<
+    number | null
+  >(null);
 
-  const [ahora, setAhora] = useState(0);
-
+  const [ahora, setAhora] = useState<number>(() => Date.now());
   const [filtros, setFiltros] = useState<FiltrosSolicitudes>({
     ...FILTROS_INICIALES,
     busqueda: codigoInicial,
   });
-
-  const [solicitudSeleccionadaId, setSolicitudSeleccionadaId] =
-    useState<number | null>(null);
-
+  const [solicitudSeleccionadaId, setSolicitudSeleccionadaId] = useState<
+    number | null
+  >(null);
   const [cargando, setCargando] = useState(true);
+  const [procesandoAccion, setProcesandoAccion] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  // =======================================================
-  // CARGA INICIAL DE DATOS PROVISIONALES
-  // =======================================================
+  const cargarSolicitudes = useCallback(async () => {
+    setCargando(true);
+    setError(null);
+
+    try {
+      const { data } = await apiClient.get<OperacionSedeResponse>(
+        "/reservations/farmacia/sede",
+      );
+
+      const combinadas = [
+        ...(data.pendientesAlistamiento ?? []),
+        ...(data.listasParaRetiro ?? []),
+      ].map(mapearReservaApi);
+
+      setSolicitudes(combinadas);
+      setSemaforoBackend(data.semaforo ?? null);
+      setTotalPorAlistarBackend(
+        typeof data.totalPorAlistar === "number" ? data.totalPorAlistar : null,
+      );
+      setAhora(Date.now());
+    } catch (err: unknown) {
+      setError(
+        extraerMensajeError(
+          err,
+          "No fue posible cargar las solicitudes de la sede.",
+        ),
+      );
+    } finally {
+      setCargando(false);
+    }
+  }, []);
 
   useEffect(() => {
-    setSolicitudes(solicitudesMock);
-    setAhora(Date.now());
-    setCargando(false);
+    void cargarSolicitudes();
+  }, [cargarSolicitudes]);
 
+  useEffect(() => {
     const intervalo = window.setInterval(() => {
       setAhora(Date.now());
-    }, 60000);
+    }, 60_000);
 
     return () => window.clearInterval(intervalo);
   }, []);
 
-  // =======================================================
-  // ACTUALIZAR FILTROS
-  // =======================================================
+  const actualizarFiltro = useCallback(
+    <K extends keyof FiltrosSolicitudes>(
+      campo: K,
+      valor: FiltrosSolicitudes[K],
+    ) => {
+      setFiltros((anteriores) => ({
+        ...anteriores,
+        [campo]: valor,
+      }));
+    },
+    [],
+  );
 
-  function actualizarFiltro<K extends keyof FiltrosSolicitudes>(
-    campo: K,
-    valor: FiltrosSolicitudes[K]
-  ) {
-    setFiltros((anteriores) => ({
-      ...anteriores,
-      [campo]: valor,
-    }));
-  }
-
-  function restablecerFiltros() {
+  const restablecerFiltros = useCallback(() => {
     setFiltros({ ...FILTROS_INICIALES });
-  }
+  }, []);
 
-  // =======================================================
-  // INDICADORES GENERALES
-  // =======================================================
+  const indicadores: IndicadoresSolicitudes = useMemo(() => {
+    let pendientes = 0;
+    let entregadas = 0;
+    let completadas = 0;
+    let canceladas = 0;
+    let vencidas = 0;
 
-  const indicadores = useMemo(
-    () => calcularIndicadoresSolicitudes(solicitudes),
-    [solicitudes]
-  );
+    for (const solicitud of solicitudes) {
+      const estado = normalizarEstadoSolicitud(solicitud.estado);
+      const estadoRaw = String(solicitud.estado).toUpperCase();
 
-  const indicadoresSla = useMemo(
-    () => calcularIndicadoresSla(solicitudes, ahora),
-    [solicitudes, ahora]
-  );
+      if (estado === "ACTIVA") pendientes += 1;
+      else if (estado === "COMPLETADA") {
+        completadas += 1;
+        if (estadoRaw === "ENTREGADA" || estadoRaw === "COMPLETADA") {
+          entregadas += 1;
+        }
+      } else if (estado === "CANCELADA") canceladas += 1;
+      else if (estado === "VENCIDA") vencidas += 1;
+    }
 
-  // =======================================================
-  // FILTRAR SOLICITUDES
-  // =======================================================
+    return {
+      total: solicitudes.length,
+      pendientes: totalPorAlistarBackend ?? pendientes,
+      entregadas,
+      completadas,
+      canceladas,
+      vencidas,
+    };
+  }, [solicitudes, totalPorAlistarBackend]);
+
+  const indicadoresSla: IndicadoresSla = useMemo(() => {
+    if (semaforoBackend) {
+      return {
+        verde: semaforoBackend.Verde,
+        amarillo: semaforoBackend.Amarillo,
+        rojo: semaforoBackend.Rojo,
+      };
+    }
+
+    let verde = 0;
+    let amarillo = 0;
+    let rojo = 0;
+
+    for (const solicitud of solicitudes) {
+      const estado = normalizarEstadoSolicitud(solicitud.estado);
+      const minutos = calcularMinutosTranscurridos(
+        solicitud.fechaCreacion,
+        ahora,
+      );
+      const nivel = calcularNivelSla(minutos, estado);
+      if (nivel === "VERDE") verde += 1;
+      else if (nivel === "AMARILLO") amarillo += 1;
+      else if (nivel === "ROJO") rojo += 1;
+    }
+
+    return { verde, amarillo, rojo };
+  }, [solicitudes, ahora, semaforoBackend]);
 
   const solicitudesFiltradas = useMemo(() => {
     const busqueda = normalizarTexto(filtros.busqueda);
 
     return solicitudes
       .filter((solicitud) => {
-        const estado = normalizarEstadoSolicitud(
-          solicitud.estado
+        const estado = normalizarEstadoSolicitud(solicitud.estado);
+        const estadoRaw = String(solicitud.estado ?? "")
+          .trim()
+          .toUpperCase();
+        const minutos = calcularMinutosTranscurridos(
+          solicitud.fechaCreacion,
+          ahora,
         );
-
-        const nivelSla = calcularNivelSla(
-          solicitud,
-          ahora
-        );
+        const nivelSla = calcularNivelSla(minutos, estado);
 
         const textoBusqueda = normalizarTexto(
           [
@@ -156,31 +324,22 @@ export function useSolicitudes(codigoInicial = "") {
             solicitud.medicamento.nombre,
             solicitud.medicamento.concentracion,
             solicitud.numeroOrdenMedica ?? "",
-          ].join(" ")
+          ].join(" "),
         );
 
-        const coincideBusqueda =
-          !busqueda || textoBusqueda.includes(busqueda);
-
+        const coincideBusqueda = !busqueda || textoBusqueda.includes(busqueda);
         const coincideEstado =
           filtros.estado === "TODAS" ||
-          estado === filtros.estado;
+          (filtros.estado === "LISTA_PARA_RETIRO"
+            ? estadoRaw === "LISTA_PARA_RETIRO"
+            : estado === filtros.estado && estadoRaw !== "LISTA_PARA_RETIRO");
+        const coincideSla = filtros.sla === "TODOS" || nivelSla === filtros.sla;
 
-        const coincideSla =
-          filtros.sla === "TODOS" ||
-          nivelSla === filtros.sla;
-
-        const fecha = obtenerFechaLocal(
-          solicitud.fechaCreacion
-        );
-
+        const fecha = obtenerFechaLocal(solicitud.fechaCreacion);
         const coincideFechaDesde =
-          !filtros.fechaDesde ||
-          (fecha !== "" && fecha >= filtros.fechaDesde);
-
+          !filtros.fechaDesde || (fecha !== "" && fecha >= filtros.fechaDesde);
         const coincideFechaHasta =
-          !filtros.fechaHasta ||
-          (fecha !== "" && fecha <= filtros.fechaHasta);
+          !filtros.fechaHasta || (fecha !== "" && fecha <= filtros.fechaHasta);
 
         return (
           coincideBusqueda &&
@@ -191,15 +350,13 @@ export function useSolicitudes(codigoInicial = "") {
         );
       })
       .sort((a, b) => {
-        const pendienteA = esSolicitudPendiente(a);
-        const pendienteB = esSolicitudPendiente(b);
+        const pendienteA = normalizarEstadoSolicitud(a.estado) === "ACTIVA";
+        const pendienteB = normalizarEstadoSolicitud(b.estado) === "ACTIVA";
 
-        // Primero las solicitudes pendientes.
         if (pendienteA !== pendienteB) {
           return pendienteA ? -1 : 1;
         }
 
-        // Las pendientes más antiguas tienen prioridad.
         if (pendienteA && pendienteB) {
           return (
             new Date(a.fechaCreacion).getTime() -
@@ -207,7 +364,6 @@ export function useSolicitudes(codigoInicial = "") {
           );
         }
 
-        // Las demás se ordenan de reciente a antigua.
         return (
           new Date(b.fechaCreacion).getTime() -
           new Date(a.fechaCreacion).getTime()
@@ -215,52 +371,73 @@ export function useSolicitudes(codigoInicial = "") {
       });
   }, [solicitudes, filtros, ahora]);
 
-  // =======================================================
-  // INFORMACIÓN PARA LA TABLA
-  // =======================================================
-
   const filas = useMemo(
     () =>
-      solicitudesFiltradas.map((solicitud) => ({
-        solicitud,
-        estado: normalizarEstadoSolicitud(solicitud.estado),
-        nivelSla: calcularNivelSla(solicitud, ahora),
-        tiempoEspera: esSolicitudPendiente(solicitud)
-          ? formatearTiempoEspera(
-              calcularMinutosEspera(
-                solicitud.fechaCreacion,
-                ahora
-              )
-            )
-          : "—",
-      })),
-    [solicitudesFiltradas, ahora]
-  );
+      solicitudesFiltradas.map((solicitud) => {
+        const estado = normalizarEstadoSolicitud(solicitud.estado);
+        const esPendiente = estado === "ACTIVA";
+        const minutos = calcularMinutosTranscurridos(
+          solicitud.fechaCreacion,
+          ahora,
+        );
 
-  // =======================================================
-  // SELECCIONAR SOLICITUD
-  // =======================================================
+        return {
+          solicitud,
+          estado,
+          nivelSla: calcularNivelSla(minutos, estado),
+          tiempoEspera: esPendiente ? formatearTiempoEspera(minutos) : "—",
+        };
+      }),
+    [solicitudesFiltradas, ahora],
+  );
 
   const solicitudSeleccionada = useMemo(
     () =>
       solicitudes.find(
-        (solicitud) =>
-          solicitud.id === solicitudSeleccionadaId
+        (solicitud) => solicitud.id === solicitudSeleccionadaId,
       ) ?? null,
-    [solicitudes, solicitudSeleccionadaId]
+    [solicitudes, solicitudSeleccionadaId],
   );
 
-  function seleccionarSolicitud(id: number) {
+  const seleccionarSolicitud = useCallback((id: number) => {
     setSolicitudSeleccionadaId(id);
-  }
+  }, []);
 
-  function cerrarDetalle() {
+  const cerrarDetalle = useCallback(() => {
     setSolicitudSeleccionadaId(null);
-  }
+  }, []);
 
-  // =======================================================
-  // VERIFICAR FILTROS ACTIVOS
-  // =======================================================
+  const alistarSolicitud = useCallback(
+    async (codigoReserva: string, metodo: "POS" | "MANUAL") => {
+      setProcesandoAccion(true);
+      try {
+        await apiClient.patch(
+          `/reservations/alistar/${encodeURIComponent(codigoReserva)}`,
+          { metodo },
+        );
+        await cargarSolicitudes();
+      } finally {
+        setProcesandoAccion(false);
+      }
+    },
+    [cargarSolicitudes],
+  );
+
+  const rechazarSolicitud = useCallback(
+    async (codigoReserva: string, motivo: string) => {
+      setProcesandoAccion(true);
+      try {
+        await apiClient.patch(
+          `/reservations/rechazar/${encodeURIComponent(codigoReserva)}`,
+          { motivo },
+        );
+        await cargarSolicitudes();
+      } finally {
+        setProcesandoAccion(false);
+      }
+    },
+    [cargarSolicitudes],
+  );
 
   const hayFiltrosActivos =
     filtros.busqueda.trim() !== "" ||
@@ -268,10 +445,6 @@ export function useSolicitudes(codigoInicial = "") {
     filtros.sla !== "TODOS" ||
     filtros.fechaDesde !== "" ||
     filtros.fechaHasta !== "";
-
-  // =======================================================
-  // RETORNO DEL HOOK
-  // =======================================================
 
   return {
     solicitudes,
@@ -281,11 +454,16 @@ export function useSolicitudes(codigoInicial = "") {
     indicadoresSla,
     filtros,
     cargando,
+    procesandoAccion,
+    error,
     hayFiltrosActivos,
     solicitudSeleccionada,
     actualizarFiltro,
     restablecerFiltros,
     seleccionarSolicitud,
     cerrarDetalle,
+    recargarSolicitudes: cargarSolicitudes,
+    alistarSolicitud,
+    rechazarSolicitud,
   };
 }

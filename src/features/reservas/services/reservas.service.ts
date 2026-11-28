@@ -59,9 +59,12 @@ function normalizarEstado(estadoRaw: string): EstadoReserva {
   switch (estadoRaw) {
     case "PENDIENTE":
       return "ACTIVA";
+    case "LISTA_PARA_RETIRO":
+      return "LISTA_PARA_RETIRO" as EstadoReserva;
     case "ENTREGADA":
       return "COMPLETADA";
     case "CANCELADA_USUARIO":
+    case "RECHAZADA_FARMACIA":
       return "CANCELADA";
     case "EXPIRADA":
       return "VENCIDA";

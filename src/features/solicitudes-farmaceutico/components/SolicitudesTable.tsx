@@ -1,6 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import {
+  ArrowRight,
   ClipboardList,
   Eye,
   PackageOpen,
@@ -52,6 +54,29 @@ const estilosEstado = {
     clase: "bg-[#F1F5F9] text-[#475569]",
   },
 };
+
+function obtenerEtiquetaEstado(
+  estadoRaw: unknown,
+  estadoNormalizado: FilaSolicitud["estado"],
+) {
+  const raw = String(estadoRaw ?? "").trim().toUpperCase();
+
+  if (raw === "LISTA_PARA_RETIRO") {
+    return {
+      texto: "Lista para retiro",
+      clase: "bg-[#E0F2FE] text-[#0369A1]",
+    };
+  }
+
+  if (raw === "RECHAZADA_FARMACIA") {
+    return {
+      texto: "Rechazada",
+      clase: "bg-[#FDE8E8] text-[#B42318]",
+    };
+  }
+
+  return estilosEstado[estadoNormalizado];
+}
 
 // =========================================================
 // ESTILOS DEL SEMÁFORO
@@ -308,11 +333,17 @@ export default function SolicitudesTable({
                   tiempoEspera,
                 } = fila;
 
-                const estiloEstado = estilosEstado[estado];
+                const esListaParaRetiro =
+                  String(solicitud.estado).trim().toUpperCase() ===
+                  "LISTA_PARA_RETIRO";
 
-                const estiloSla = nivelSla
-                  ? estilosSla[nivelSla]
-                  : null;
+                const estiloEstado = obtenerEtiquetaEstado(
+                  solicitud.estado,
+                  estado,
+                );
+
+                const estiloSla =
+                  !esListaParaRetiro && nivelSla ? estilosSla[nivelSla] : null;
 
                 return (
                   <tr
@@ -379,7 +410,7 @@ export default function SolicitudesTable({
                           font-medium tabular-nums
                         "
                       >
-                        {tiempoEspera}
+                        {esListaParaRetiro ? "—" : tiempoEspera}
                       </span>
                     </td>
 
@@ -430,25 +461,46 @@ export default function SolicitudesTable({
                     {/* ACCIONES */}
 
                     <td className={estilosTd}>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        onClick={() =>
-                          seleccionarSolicitud(solicitud.id)
-                        }
-                        aria-label={`Ver detalle de ${solicitud.codigo}`}
-                        className="
-                          gap-1.5 whitespace-nowrap
-                          rounded-lg border-[#CFE0FA]
-                          px-3 py-2 text-xs
-                          text-[#0755D8]
-                          hover:bg-[#E8F0FF]
-                        "
-                      >
-                        <Eye size={15} aria-hidden="true" />
+                      <div className="flex items-center gap-2">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={() =>
+                            seleccionarSolicitud(solicitud.id)
+                          }
+                          aria-label={`Ver detalle de ${solicitud.codigo}`}
+                          className="
+                            gap-1.5 whitespace-nowrap
+                            rounded-lg border-[#CFE0FA]
+                            px-3 py-2 text-xs
+                            text-[#0755D8]
+                            hover:bg-[#E8F0FF]
+                          "
+                        >
+                          <Eye size={15} aria-hidden="true" />
 
-                        Ver detalle
-                      </Button>
+                          Ver detalle
+                        </Button>
+
+                        {esListaParaRetiro && (
+                          <Link
+                            href={`/farmaceutico/entregas?codigo=${encodeURIComponent(
+                              solicitud.codigo,
+                            )}`}
+                            aria-label={`Ir a entregar ${solicitud.codigo}`}
+                            className="
+                              inline-flex items-center gap-1.5
+                              whitespace-nowrap rounded-lg
+                              bg-[#059669] px-3 py-2
+                              text-xs font-semibold text-white
+                              transition-colors hover:bg-[#047857]
+                            "
+                          >
+                            Ir a entregar
+                            <ArrowRight size={14} aria-hidden="true" />
+                          </Link>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 );

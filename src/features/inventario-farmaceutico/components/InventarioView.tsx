@@ -1,6 +1,9 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { Building2, Info } from "lucide-react";
+
+import { farmaciaService } from "@/features/solicitudes-farmaceutico/services/farmacia.service";
 
 import InventarioHeader from "./InventarioHeader";
 import InventarioIndicadores from "./InventarioIndicadores";
@@ -10,23 +13,54 @@ import InventarioTable from "./InventarioTable";
 
 import { useInventario } from "../hooks/useInventario";
 
-// =========================================================
-// PROPIEDADES
-// =========================================================
-
 interface InventarioViewProps {
   sedeId?: string;
   nombreSede?: string;
 }
 
-// =========================================================
-// VISTA PRINCIPAL DEL INVENTARIO
-// =========================================================
-
 export default function InventarioView({
   sedeId,
   nombreSede,
 }: InventarioViewProps) {
+  const [sedeResuelta, setSedeResuelta] = useState<string | undefined>(
+    sedeId,
+  );
+  const [nombreSedeResuelto, setNombreSedeResuelto] = useState<
+    string | undefined
+  >(nombreSede);
+
+  useEffect(() => {
+    if (sedeId?.trim()) {
+      setSedeResuelta(sedeId.trim());
+      setNombreSedeResuelto(nombreSede);
+      return;
+    }
+
+    let activo = true;
+    async function resolverSedeFarmaceutico() {
+      try {
+        const operacion = await farmaciaService.obtenerOperacionSede();
+        if (!activo) return;
+        if (operacion.sedeId) {
+          setSedeResuelta(String(operacion.sedeId));
+        }
+        const primeraReserva =
+          operacion.pendientesAlistamiento[0] ??
+          operacion.listasParaRetiro[0];
+        if (primeraReserva?.sede?.nombre) {
+          setNombreSedeResuelto(primeraReserva.sede.nombre);
+        }
+      } catch {
+        // Si falla, useInventario mantiene sedeDisponible en false y muestra el aviso.
+      }
+    }
+
+    void resolverSedeFarmaceutico();
+    return () => {
+      activo = false;
+    };
+  }, [sedeId, nombreSede]);
+
   const {
     medicamentos,
     medicamentosFiltrados,
@@ -40,20 +74,16 @@ export default function InventarioView({
     actualizarFiltro,
     restablecerFiltros,
     recargarInventario,
-  } = useInventario(sedeId);
+  } = useInventario(sedeResuelta);
+
+  const sedeNumerica =
+    sedeResuelta && /^[1-9]\d*$/.test(sedeResuelta)
+      ? Number(sedeResuelta)
+      : undefined;
 
   return (
     <div className="mx-auto flex w-full min-w-0 max-w-[1600px] flex-col gap-4 p-3 sm:p-5 lg:p-6">
-
-      {/* =================================================
-          ENCABEZADO PRINCIPAL
-      ================================================= */}
-
       <InventarioHeader />
-
-      {/* =================================================
-          INFORMACIÓN DE LA SEDE
-      ================================================= */}
 
       {sedeDisponible ? (
         <div className="flex items-center gap-3 rounded-xl border border-[#DCE9F8] bg-white px-4 py-3">
@@ -62,12 +92,10 @@ export default function InventarioView({
           </div>
 
           <div className="min-w-0">
-            <p className="text-xs font-medium text-[#64748B]">
-              Sede asignada
-            </p>
+            <p className="text-xs font-medium text-[#64748B]">Sede asignada</p>
 
             <p className="break-words text-sm font-bold text-[#14285B]">
-              {nombreSede?.trim() || `Sede ${sedeId}`}
+              {nombreSedeResuelto?.trim() || `Sede ${sedeResuelta}`}
             </p>
           </div>
         </div>
@@ -88,18 +116,12 @@ export default function InventarioView({
             </p>
 
             <p className="mt-1 text-xs leading-relaxed text-[#1E40AF] sm:text-sm">
-              La consulta del inventario estará disponible
-              cuando se complete la integración de la sede
-              asignada a tu cuenta. Por el momento, no se
-              realizarán modificaciones de existencias.
+              La consulta del inventario estará disponible cuando se complete la
+              integración de la sede asignada a tu cuenta.
             </p>
           </div>
         </div>
       )}
-
-      {/* =================================================
-          INDICADORES GENERALES
-      ================================================= */}
 
       <InventarioIndicadores
         indicadores={indicadores}
@@ -107,18 +129,8 @@ export default function InventarioView({
         cargando={cargando}
       />
 
-      {/* =================================================
-          CONTENIDO PRINCIPAL
-      ================================================= */}
-
       <div className="grid min-w-0 grid-cols-1 items-start gap-4 2xl:grid-cols-[minmax(0,1fr)_360px]">
-
-        {/* COLUMNA DE CONSULTA */}
-
         <div className="flex min-w-0 flex-col gap-4">
-
-          {/* Buscador y filtros */}
-
           <InventarioFilters
             filtros={filtros}
             hayFiltrosActivos={hayFiltrosActivos}
@@ -132,8 +144,6 @@ export default function InventarioView({
             recargarInventario={recargarInventario}
           />
 
-          {/* Tabla de existencias */}
-
           <InventarioTable
             medicamentos={medicamentosFiltrados}
             cargando={cargando}
@@ -146,13 +156,15 @@ export default function InventarioView({
           />
         </div>
 
-        {/* COLUMNA DE INGRESO */}
-
         <aside
           aria-label="Gestión de ingreso de medicamentos"
           className="min-w-0"
         >
-          <InventarioIngresoForm />
+          <InventarioIngresoForm
+            sedeId={sedeNumerica}
+            sedeDisponible={sedeDisponible}
+            onIngresoExitoso={recargarInventario}
+          />
         </aside>
       </div>
     </div>

@@ -1,200 +1,164 @@
 import type { EstadoReserva } from "@/features/reservas/types";
-
 import type {
-  SolicitudFarmaceutico,
+  FiltrosSolicitudes,
   NivelSla,
-  IndicadoresSolicitudes,
-  IndicadoresSla,
+  SolicitudFarmaceutico,
 } from "../types";
 
-// =========================================================
-// CONSTANTES DEL SEMÁFORO SLA
-// =========================================================
+export type EstadoNormalizadoSolicitud =
+  | "ACTIVA"
+  | "COMPLETADA"
+  | "CANCELADA"
+  | "VENCIDA";
 
-const LIMITE_VERDE = 60;
-const LIMITE_AMARILLO = 120;
+export interface SolicitudConSla extends SolicitudFarmaceutico {
+  estadoNormalizado: EstadoNormalizadoSolicitud;
+  minutosEspera: number;
+  nivelSla: NivelSla;
+  textoEspera: string;
+  sla?: NivelSla;
+  tiempoTranscurrido?: string;
+}
 
-// =========================================================
-// NORMALIZAR ESTADO
-// =========================================================
+export const UMBRAL_AMARILLO_MINUTOS = 15;
+export const UMBRAL_ROJO_MINUTOS = 30;
 
 export function normalizarEstadoSolicitud(
-  estado: EstadoReserva
-): "ACTIVA" | "COMPLETADA" | "CANCELADA" | "VENCIDA" {
-  switch (estado) {
-    case "PENDIENTE":
+  estado: EstadoReserva | string,
+): EstadoNormalizadoSolicitud {
+  switch (String(estado)) {
     case "ACTIVA":
+    case "PENDIENTE":
+    case "LISTA_PARA_RETIRO":
       return "ACTIVA";
-
-    case "ENTREGADA":
     case "COMPLETADA":
+    case "ENTREGADA":
       return "COMPLETADA";
-
-    case "CANCELADA_USUARIO":
     case "CANCELADA":
+    case "CANCELADA_USUARIO":
+    case "RECHAZADA_FARMACIA":
       return "CANCELADA";
-
-    case "EXPIRADA":
     case "VENCIDA":
+    case "EXPIRADA":
+    default:
       return "VENCIDA";
   }
 }
 
-// =========================================================
-// VERIFICAR SOLICITUD PENDIENTE
-// =========================================================
-
-export function esSolicitudPendiente(
-  solicitud: SolicitudFarmaceutico
-): boolean {
-  return normalizarEstadoSolicitud(solicitud.estado) === "ACTIVA";
+export function calcularMinutosTranscurridos(
+  fechaCreacionIso: string,
+  ahoraMs: number = Date.now(),
+): number {
+  const creacionMs = new Date(fechaCreacionIso).getTime();
+  if (Number.isNaN(creacionMs)) return 0;
+  return Math.max(0, Math.floor((ahoraMs - creacionMs) / 60_000));
 }
-
-// =========================================================
-// CALCULAR TIEMPO DE ESPERA
-// =========================================================
-
-export function calcularMinutosEspera(
-  fechaCreacion: string,
-  ahora: number
-): number | null {
-  const fecha = new Date(fechaCreacion).getTime();
-
-  if (!Number.isFinite(fecha) || !Number.isFinite(ahora)) {
-    return null;
-  }
-
-  return Math.max(0, Math.floor((ahora - fecha) / 60000));
-}
-
-// =========================================================
-// CALCULAR NIVEL SLA
-// =========================================================
 
 export function calcularNivelSla(
-  solicitud: SolicitudFarmaceutico,
-  ahora: number
-): NivelSla | null {
-  if (!esSolicitudPendiente(solicitud)) {
-    return null;
-  }
-
-  const minutos = calcularMinutosEspera(
-    solicitud.fechaCreacion,
-    ahora
-  );
-
-  if (minutos === null) {
-    return null;
-  }
-
-  if (minutos < LIMITE_VERDE) {
+  minutos: number,
+  estadoNormalizado: EstadoNormalizadoSolicitud,
+): NivelSla {
+  if (estadoNormalizado !== "ACTIVA") {
     return "VERDE";
   }
-
-  if (minutos <= LIMITE_AMARILLO) {
-    return "AMARILLO";
-  }
-
-  return "ROJO";
+  if (minutos >= UMBRAL_ROJO_MINUTOS) return "ROJO";
+  if (minutos >= UMBRAL_AMARILLO_MINUTOS) return "AMARILLO";
+  return "VERDE";
 }
 
-// =========================================================
-// FORMATEAR TIEMPO DE ESPERA
-// =========================================================
-
-export function formatearTiempoEspera(
-  minutos: number | null
-): string {
-  if (minutos === null) {
-    return "No disponible";
+export function formatearTiempoEspera(minutos: number): string {
+  if (minutos < 1) return "Hace instantes";
+  if (minutos < 60) {
+    return `${minutos} ${minutos === 1 ? "minuto" : "minutos"}`;
   }
-
   const horas = Math.floor(minutos / 60);
-  const minutosRestantes = minutos % 60;
-
-  if (horas === 0) {
-    return `${minutosRestantes} min`;
+  const minsRestantes = minutos % 60;
+  if (minsRestantes === 0) {
+    return `${horas} ${horas === 1 ? "hora" : "horas"}`;
   }
-
-  if (minutosRestantes === 0) {
-    return `${horas} h`;
-  }
-
-  return `${horas} h ${minutosRestantes} min`;
+  return `${horas}h ${minsRestantes}m`;
 }
 
-// =========================================================
-// CALCULAR INDICADORES GENERALES
-// =========================================================
+export function enriquecerSolicitudConSla(
+  reserva: SolicitudFarmaceutico & {
+    sla?: NivelSla;
+    tiempoTranscurrido?: string;
+  },
+  ahoraMs: number = Date.now(),
+): SolicitudConSla {
+  const estadoNormalizado = normalizarEstadoSolicitud(reserva.estado);
+  const minutosEspera = calcularMinutosTranscurridos(
+    reserva.fechaCreacion,
+    ahoraMs,
+  );
 
-export function calcularIndicadoresSolicitudes(
-  solicitudes: SolicitudFarmaceutico[]
-): IndicadoresSolicitudes {
-  const indicadores: IndicadoresSolicitudes = {
-    total: solicitudes.length,
-    pendientes: 0,
-    entregadas: 0,
-    canceladas: 0,
-    vencidas: 0,
+  const nivelSla: NivelSla =
+    estadoNormalizado === "ACTIVA" && reserva.sla
+      ? reserva.sla
+      : calcularNivelSla(minutosEspera, estadoNormalizado);
+
+  const textoEspera =
+    estadoNormalizado === "ACTIVA" && reserva.tiempoTranscurrido
+      ? reserva.tiempoTranscurrido
+      : formatearTiempoEspera(minutosEspera);
+
+  return {
+    ...reserva,
+    estadoNormalizado,
+    minutosEspera,
+    nivelSla,
+    textoEspera,
   };
-
-  for (const solicitud of solicitudes) {
-    const estado = normalizarEstadoSolicitud(solicitud.estado);
-
-    switch (estado) {
-      case "ACTIVA":
-        indicadores.pendientes++;
-        break;
-
-      case "COMPLETADA":
-        indicadores.entregadas++;
-        break;
-
-      case "CANCELADA":
-        indicadores.canceladas++;
-        break;
-
-      case "VENCIDA":
-        indicadores.vencidas++;
-        break;
-    }
-  }
-
-  return indicadores;
 }
 
-// =========================================================
-// CALCULAR INDICADORES SLA
-// =========================================================
+export function filtrarSolicitudes(
+  solicitudes: SolicitudConSla[],
+  filtros: FiltrosSolicitudes,
+): SolicitudConSla[] {
+  const busqueda = filtros.busqueda.trim().toLowerCase();
 
-export function calcularIndicadoresSla(
-  solicitudes: SolicitudFarmaceutico[],
-  ahora: number
-): IndicadoresSla {
-  const indicadores: IndicadoresSla = {
-    verde: 0,
-    amarillo: 0,
-    rojo: 0,
-  };
-
-  for (const solicitud of solicitudes) {
-    const nivel = calcularNivelSla(solicitud, ahora);
-
-    switch (nivel) {
-      case "VERDE":
-        indicadores.verde++;
-        break;
-
-      case "AMARILLO":
-        indicadores.amarillo++;
-        break;
-
-      case "ROJO":
-        indicadores.rojo++;
-        break;
+  return solicitudes.filter((item) => {
+    if (filtros.estado !== "TODAS" && item.estadoNormalizado !== filtros.estado) {
+      return false;
     }
-  }
 
-  return indicadores;
+    if (filtros.sla !== "TODOS" && item.nivelSla !== filtros.sla) {
+      return false;
+    }
+
+    if (filtros.fechaDesde) {
+      const desdeMs = new Date(`${filtros.fechaDesde}T00:00:00`).getTime();
+      const itemMs = new Date(item.fechaCreacion).getTime();
+      if (!Number.isNaN(desdeMs) && !Number.isNaN(itemMs) && itemMs < desdeMs) {
+        return false;
+      }
+    }
+
+    if (filtros.fechaHasta) {
+      const hastaMs = new Date(`${filtros.fechaHasta}T23:59:59.999`).getTime();
+      const itemMs = new Date(item.fechaCreacion).getTime();
+      if (!Number.isNaN(hastaMs) && !Number.isNaN(itemMs) && itemMs > hastaMs) {
+        return false;
+      }
+    }
+
+    if (busqueda) {
+      const codigo = (item.codigo ?? "").toLowerCase();
+      const paciente = (item.beneficiario?.nombreCompleto ?? "").toLowerCase();
+      const documento = (item.beneficiario?.numeroDocumento ?? "").toLowerCase();
+      const medicamento = (item.medicamento?.nombre ?? "").toLowerCase();
+      const orden = (item.numeroOrdenMedica ?? "").toLowerCase();
+
+      const coincide =
+        codigo.includes(busqueda) ||
+        paciente.includes(busqueda) ||
+        documento.includes(busqueda) ||
+        medicamento.includes(busqueda) ||
+        orden.includes(busqueda);
+
+      if (!coincide) return false;
+    }
+
+    return true;
+  });
 }

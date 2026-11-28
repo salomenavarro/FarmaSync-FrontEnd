@@ -1,282 +1,231 @@
 "use client";
 
+import { useState, type FormEvent } from "react";
 import {
-  Info,
-  Minus,
-  PackageCheck,
+  AlertCircle,
+  Barcode,
+  CheckCircle2,
   PackagePlus,
-  Plus,
-  ScanBarcode,
 } from "lucide-react";
 
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { apiClient } from "@/lib/api";
+import { Button } from "@/components/ui/button";
 
-import { ingresoMedicamentoSchema } from "../schemas/inventario.schema";
+interface InventarioIngresoFormProps {
+  sedeId?: number;
+  sedeDisponible?: boolean;
+  onIngresoExitoso?: () => Promise<void> | void;
+}
 
-import type { IngresoMedicamentoFormData } from "../types";
+interface IngresoEanResponse {
+  message?: string;
+  medicamento?: {
+    id: number;
+    nombreGenerico?: string;
+    nombre?: string;
+    codigoEan?: string | null;
+  };
+  stockActual?: number;
+  cantidad?: number;
+}
 
-// =========================================================
-// ESTILOS COMPARTIDOS
-// =========================================================
+function extraerMensajeError(err: unknown, fallback: string): string {
+  const status = (err as { response?: { status?: number } })?.response?.status;
+  if (status === 404) {
+    return "No se encontró ningún medicamento registrado con ese código EAN-13.";
+  }
 
-const FOCO =
-  "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0755D8]";
+  const data = (
+    err as { response?: { data?: { message?: string | string[] } } }
+  )?.response?.data;
 
-// =========================================================
-// FORMULARIO DE INGRESO
-// =========================================================
+  if (Array.isArray(data?.message)) return data.message.join(", ");
+  if (typeof data?.message === "string" && data.message.trim()) {
+    return data.message;
+  }
+  if (err instanceof Error && err.message.trim()) return err.message;
+  return fallback;
+}
 
-export default function InventarioIngresoForm() {
-  const {
-    register,
-    handleSubmit,
-    watch,
-    setValue,
-    formState: { errors },
-  } = useForm<IngresoMedicamentoFormData>({
-    resolver: zodResolver(ingresoMedicamentoSchema),
-    mode: "onChange",
-    defaultValues: {
-      ean: "",
-      cantidad: 1,
-    },
-  });
+export default function InventarioIngresoForm({
+  sedeId,
+  sedeDisponible = true,
+  onIngresoExitoso,
+}: InventarioIngresoFormProps) {
+  const [codigoEan, setCodigoEan] = useState("");
+  const [cantidad, setCantidad] = useState<string>("1");
+  const [enviando, setEnviando] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [exito, setExito] = useState<string | null>(null);
 
-  const cantidad = watch("cantidad");
+  const bloqueadoPorSede = sedeDisponible === false;
 
-  function cambiarCantidad(nuevaCantidad: number) {
-    if (
-      !Number.isSafeInteger(nuevaCantidad) ||
-      nuevaCantidad < 1
-    ) {
+  async function manejarSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError(null);
+    setExito(null);
+
+    if (bloqueadoPorSede) {
+      setError("No hay una sede asignada activa para registrar el ingreso.");
       return;
     }
 
-    setValue("cantidad", nuevaCantidad, {
-      shouldValidate: true,
-      shouldDirty: true,
-    });
+    const codigoLimpio = codigoEan.replace(/\s+/g, "").trim();
+    const cantidadNum = Number(cantidad);
+
+    if (!codigoLimpio) {
+      setError("Ingresa o escanea el código de barras EAN-13.");
+      return;
+    }
+
+    if (!Number.isInteger(cantidadNum) || cantidadNum <= 0) {
+      setError("La cantidad a ingresar debe ser un número entero mayor a 0.");
+      return;
+    }
+
+    setEnviando(true);
+    try {
+      const payload: {
+        codigo: string;
+        cantidad: number;
+        sedeId?: number;
+      } = {
+        codigo: codigoLimpio,
+        cantidad: cantidadNum,
+      };
+
+      if (typeof sedeId === "number" && sedeId > 0) {
+        payload.sedeId = sedeId;
+      }
+
+      const { data } = await apiClient.post<IngresoEanResponse>(
+        "/medicines/lotes/ean",
+        payload,
+      );
+
+      const nombreMed =
+        data?.medicamento?.nombreGenerico ??
+        data?.medicamento?.nombre ??
+        codigoLimpio;
+      const stockTexto =
+        typeof data?.stockActual === "number"
+          ? ` Stock actual en sede: ${data.stockActual}.`
+          : "";
+
+      setExito(
+        data?.message ??
+          `Ingreso registrado para ${nombreMed} (+${cantidadNum} und).${stockTexto}`,
+      );
+      setCodigoEan("");
+      setCantidad("1");
+
+      if (onIngresoExitoso) {
+        await onIngresoExitoso();
+      }
+    } catch (err: unknown) {
+      setError(
+        extraerMensajeError(
+          err,
+          "No fue posible registrar el ingreso del lote por EAN-13.",
+        ),
+      );
+    } finally {
+      setEnviando(false);
+    }
   }
 
-  // El registro real permanece deshabilitado.
-  // Se conectará mediante el hook cuando exista
-  // un contrato de ingreso autorizado por sede.
-
   return (
-    <section
-      aria-labelledby="ingreso-titulo"
-      className="min-w-0 rounded-[22px] border border-[#DCE9F8] bg-white p-4 shadow-[0_4px_14px_rgba(20,40,91,0.04)] sm:p-5"
+    <form
+      onSubmit={(e) => void manejarSubmit(e)}
+      className="rounded-2xl border border-[#DCE9F8] bg-white p-4 shadow-[0_3px_12px_rgba(20,40,91,0.04)] sm:p-5"
     >
-      {/* Encabezado */}
-
-      <div className="flex items-center gap-3">
-        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#E5F1FF] text-[#0755D8]">
-          <PackagePlus size={25} aria-hidden="true" />
+      <div className="mb-4 flex items-center gap-2.5">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#E8F1FF] text-[#0755D8]">
+          <Barcode size={20} aria-hidden="true" />
         </div>
-
-        <div className="min-w-0">
-          <h2
-            id="ingreso-titulo"
-            className="text-base font-extrabold text-[#14285B] sm:text-lg"
-          >
-            Ingreso de medicamentos
+        <div>
+          <h2 className="text-sm font-bold text-[#14285B] sm:text-base">
+            Ingreso de lote por código EAN-13
           </h2>
-
-          <p className="mt-0.5 text-xs leading-relaxed text-[#64748B] sm:text-sm">
-            Registra nuevas unidades en el inventario.
+          <p className="text-xs text-[#64748B]">
+            Escanea o escribe el código de barras y la cantidad recibida en la
+            sede.
           </p>
         </div>
       </div>
 
-      {/* Formulario */}
-
-      <form
-        noValidate
-        onSubmit={handleSubmit(() => {
-          // No se realizan modificaciones de inventario.
-        })}
-        className="mt-5 flex flex-col gap-4"
-      >
-        {/* Escaneo EAN-13 */}
-
-        <button
-          type="button"
-          disabled
-          aria-describedby="escaneo-pendiente"
-          className={`flex min-h-12 w-full items-center justify-center gap-3 rounded-xl border border-[#8ABBF6] bg-[#E5F1FF] px-4 py-3 text-sm font-bold text-[#0755D8] disabled:cursor-not-allowed disabled:opacity-70 ${FOCO}`}
-        >
-          <ScanBarcode size={24} aria-hidden="true" />
-          Escanear EAN-13
-        </button>
-
-        <p
-          id="escaneo-pendiente"
-          className="-mt-2 text-xs text-[#64748B]"
-        >
-          Escaneo pendiente de integración. Puedes ingresar
-          el código manualmente.
-        </p>
-
-        {/* Código y cantidad */}
-
-        <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-[minmax(0,1fr)_auto]">
-
-          {/* Código EAN-13 */}
-
-          <div className="min-w-0">
-            <label
-              htmlFor="inventario-ean"
-              className="text-sm font-bold text-[#14285B]"
-            >
-              Código EAN-13
-            </label>
-
-            <input
-              id="inventario-ean"
-              type="text"
-              inputMode="numeric"
-              autoComplete="off"
-              maxLength={13}
-              placeholder="7501234567893"
-              aria-invalid={Boolean(errors.ean)}
-              aria-describedby={
-                errors.ean
-                  ? "inventario-ean-error"
-                  : undefined
-              }
-              {...register("ean")}
-              className={`mt-1.5 h-11 w-full rounded-xl border bg-white px-3 text-sm text-[#14285B] placeholder:text-[#94A3B8] ${
-                errors.ean
-                  ? "border-red-500"
-                  : "border-[#B9C9DE]"
-              } ${FOCO}`}
-            />
-
-            {errors.ean && (
-              <p
-                id="inventario-ean-error"
-                role="alert"
-                className="mt-1.5 text-xs text-red-700"
-              >
-                {errors.ean.message}
-              </p>
-            )}
-          </div>
-
-          {/* Cantidad */}
-
-          <div>
-            <label
-              htmlFor="inventario-cantidad"
-              className="text-sm font-bold text-[#14285B]"
-            >
-              Cantidad
-            </label>
-
-            <div
-              className={`mt-1.5 flex h-11 items-center rounded-xl border bg-white ${
-                errors.cantidad
-                  ? "border-red-500"
-                  : "border-[#B9C9DE]"
-              }`}
-            >
-              <button
-                type="button"
-                aria-label="Disminuir cantidad"
-                disabled={
-                  !Number.isFinite(cantidad) ||
-                  cantidad <= 1
-                }
-                onClick={() =>
-                  cambiarCantidad(cantidad - 1)
-                }
-                className={`flex h-full w-11 shrink-0 items-center justify-center rounded-l-[11px] bg-[#EAF2FF] text-[#0755D8] transition hover:bg-[#D8E8FF] disabled:cursor-not-allowed disabled:opacity-40 ${FOCO}`}
-              >
-                <Minus size={18} aria-hidden="true" />
-              </button>
-
-              <input
-                id="inventario-cantidad"
-                type="number"
-                min={1}
-                step={1}
-                inputMode="numeric"
-                aria-invalid={Boolean(errors.cantidad)}
-                aria-describedby={
-                  errors.cantidad
-                    ? "inventario-cantidad-error"
-                    : undefined
-                }
-                {...register("cantidad", {
-                  valueAsNumber: true,
-                })}
-                className={`h-full w-full min-w-0 bg-transparent text-center text-sm font-bold text-[#14285B] [appearance:textfield] sm:w-16 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none ${FOCO}`}
-              />
-
-              <button
-                type="button"
-                aria-label="Aumentar cantidad"
-                disabled={
-                  cantidad >= Number.MAX_SAFE_INTEGER
-                }
-                onClick={() =>
-                  cambiarCantidad(
-                    Number.isFinite(cantidad)
-                      ? cantidad + 1
-                      : 1,
-                  )
-                }
-                className={`flex h-full w-11 shrink-0 items-center justify-center rounded-r-[11px] bg-[#EAF2FF] text-[#0755D8] transition hover:bg-[#D8E8FF] disabled:cursor-not-allowed disabled:opacity-40 ${FOCO}`}
-              >
-                <Plus size={18} aria-hidden="true" />
-              </button>
-            </div>
-
-            {errors.cantidad && (
-              <p
-                id="inventario-cantidad-error"
-                role="alert"
-                className="mt-1.5 text-xs text-red-700"
-              >
-                {errors.cantidad.message}
-              </p>
-            )}
-          </div>
-        </div>
-
-        {/* Botón de registro */}
-
-        <button
-          type="submit"
-          disabled
-          aria-describedby="ingreso-pendiente"
-          className={`flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#0649D8] to-[#0876E9] px-4 py-3 text-sm font-extrabold text-white transition disabled:cursor-not-allowed disabled:opacity-50 ${FOCO}`}
-        >
-          <PackageCheck size={21} aria-hidden="true" />
-          Registrar ingreso
-        </button>
-
-        {/* Información de integración */}
-
+      {error && (
         <div
-          id="ingreso-pendiente"
-          className="flex items-start gap-2.5 rounded-xl border border-[#D8E8FF] bg-[#EFF6FF] p-3"
+          role="alert"
+          className="mb-4 flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-xs font-medium text-red-700"
         >
-          <Info
-            size={18}
-            aria-hidden="true"
-            className="mt-0.5 shrink-0 text-[#0755D8]"
-          />
-
-          <p className="text-xs leading-relaxed text-[#1E40AF]">
-            El registro de ingresos estará disponible
-            cuando se complete la integración con el
-            backend y se confirme la sede asignada al
-            farmacéutico.
-          </p>
+          <AlertCircle size={17} className="mt-0.5 shrink-0" aria-hidden="true" />
+          <span>{error}</span>
         </div>
-      </form>
-    </section>
+      )}
+
+      {exito && (
+        <div
+          role="status"
+          className="mb-4 flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs font-medium text-emerald-800"
+        >
+          <CheckCircle2
+            size={17}
+            className="mt-0.5 shrink-0"
+            aria-hidden="true"
+          />
+          <span>{exito}</span>
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_160px_auto] sm:items-end">
+        <div>
+          <label
+            htmlFor="codigo-ean-13"
+            className="block text-xs font-semibold text-[#14285B]"
+          >
+            Código de barras (EAN-13)
+          </label>
+          <input
+            id="codigo-ean-13"
+            type="text"
+            inputMode="numeric"
+            value={codigoEan}
+            onChange={(e) => setCodigoEan(e.target.value)}
+            placeholder="Ej. 7702001001234"
+            disabled={enviando || bloqueadoPorSede}
+            className="mt-1.5 h-11 w-full rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] px-3.5 text-sm text-[#14285B] focus:border-[#0755D8] focus:bg-white focus:outline-none disabled:opacity-60"
+          />
+        </div>
+
+        <div>
+          <label
+            htmlFor="cantidad-ingreso-ean"
+            className="block text-xs font-semibold text-[#14285B]"
+          >
+            Cantidad
+          </label>
+          <input
+            id="cantidad-ingreso-ean"
+            type="number"
+            min={1}
+            step={1}
+            value={cantidad}
+            onChange={(e) => setCantidad(e.target.value)}
+            disabled={enviando || bloqueadoPorSede}
+            className="mt-1.5 h-11 w-full rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] px-3.5 text-sm text-[#14285B] focus:border-[#0755D8] focus:bg-white focus:outline-none disabled:opacity-60"
+          />
+        </div>
+
+        <Button
+          type="submit"
+          disabled={enviando || bloqueadoPorSede}
+          className="h-11 gap-2 rounded-xl bg-[#0755D8] px-5 text-xs font-semibold text-white hover:bg-[#0647B5] disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          <PackagePlus size={17} aria-hidden="true" />
+          {enviando ? "Registrando..." : "Registrar ingreso"}
+        </Button>
+      </div>
+    </form>
   );
 }

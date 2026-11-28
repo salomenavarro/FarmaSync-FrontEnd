@@ -9,6 +9,7 @@ export type FiltroSla = "TODOS" | NivelSla;
 export type FiltroEstadoSolicitud =
   | "TODAS"
   | "ACTIVA"
+  | "LISTA_PARA_RETIRO"
   | "COMPLETADA"
   | "CANCELADA"
   | "VENCIDA";

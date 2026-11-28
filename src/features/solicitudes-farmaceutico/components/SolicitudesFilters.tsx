@@ -181,10 +181,11 @@ export default function SolicitudesFilters({
           >
             <option value="TODAS">Todos los estados</option>
             <option value="ACTIVA">Pendientes</option>
+            <option value="LISTA_PARA_RETIRO">Listas para retiro</option>
             <option value="COMPLETADA">Entregadas</option>
             <option value="CANCELADA">Canceladas</option>
             <option value="VENCIDA">Vencidas</option>
-          </select>
+          </select> 
         </div>
 
         {/* FILTRO POR SEMÁFORO */}
