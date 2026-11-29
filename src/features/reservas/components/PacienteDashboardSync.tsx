@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { Inter } from "next/font/google";
 import {
@@ -23,6 +23,7 @@ import {
 import type { LucideIcon } from "lucide-react";
 
 import BannerWaves from "@/components/layout/BannerWaves";
+import { apiClient } from "@/lib/api";
 import { catalogoService } from "@/features/catalogo/services/catalogo.service";
 import type { Medicamento, SedeFarmacia } from "@/features/catalogo/types";
 import { reservasService } from "@/features/reservas/services/reservas.service";
@@ -85,7 +86,6 @@ const BOTON_CONTORNO = `
   ${FOCO}
 `;
 
-// Formatea una fecha ISO a texto legible en español de Colombia.
 function formatearFechaCorta(fechaIso?: string): string {
   if (!fechaIso) return "";
   const fecha = new Date(fechaIso);
@@ -98,7 +98,6 @@ function formatearFechaCorta(fechaIso?: string): string {
   }).format(fecha);
 }
 
-// Ordena reservas activas de forma ascendente según su fecha de retiro más próxima.
 function ordenarPorFechaMasProxima(reservas: Reserva[]): Reserva[] {
   return [...reservas].sort((a, b) => {
     const fechaA = new Date(
@@ -115,7 +114,6 @@ function ordenarPorFechaMasProxima(reservas: Reserva[]): Reserva[] {
   });
 }
 
-// Ordena reservas de más reciente a más antigua según su fecha de creación.
 function ordenarPorMasReciente(reservas: Reserva[]): Reserva[] {
   return [...reservas].sort((a, b) => {
     const tsA = new Date(a.fechaCreacion).getTime();
@@ -124,11 +122,9 @@ function ordenarPorMasReciente(reservas: Reserva[]): Reserva[] {
   });
 }
 
-// Determina el índice (0, 1 o 2) del paso exacto donde se canceló la reserva.
 function obtenerIndiceCancelacion(reserva?: Reserva): number {
   if (!reserva) return 0;
 
-  // Revisamos campos opcionales si el backend envía auditoría o fechas intermedias.
   const datos = reserva as Reserva & {
     estadoAnterior?: string;
     fechaConfirmacion?: string;
@@ -137,26 +133,26 @@ function obtenerIndiceCancelacion(reserva?: Reserva): number {
 
   const estadoPrevio = String(datos.estadoAnterior ?? "").toUpperCase();
 
-  // Si alcanzó a estar lista para retiro, la cancelación ocurrió en el paso 3 (índice 2).
   if (datos.fechaListaRetiro || estadoPrevio === "LISTA_PARA_RETIRO") {
     return 2;
   }
 
-  // Si alcanzó a ser confirmada por farmacia, la cancelación ocurrió en el paso 2 (índice 1).
   if (datos.fechaConfirmacion || estadoPrevio === "CONFIRMADA") {
     return 1;
   }
 
-  // Si estaba recién creada (sin confirmar por farmacia), ocurrió en el paso 1 (índice 0).
   return 0;
 }
 
-// Verifica si la reserva ya cuenta con confirmación explícita de farmacia.
 function estaConfirmadaPorFarmacia(reserva?: Reserva): boolean {
   if (!reserva) return false;
 
   const estado = String(reserva.estado).toUpperCase();
-  if (estado === "LISTA_PARA_RETIRO" || estado === "COMPLETADA" || estado === "ENTREGADA") {
+  if (
+    estado === "LISTA_PARA_RETIRO" ||
+    estado === "COMPLETADA" ||
+    estado === "ENTREGADA"
+  ) {
     return true;
   }
 
@@ -173,7 +169,6 @@ function estaConfirmadaPorFarmacia(reserva?: Reserva): boolean {
   );
 }
 
-// Calcula los 4 pasos de seguimiento según el estado real de la reserva en backend.
 function construirPasosSeguimiento(reserva?: Reserva) {
   const estado = String(reserva?.estado ?? "ACTIVA");
   const esCompletada = estado === "COMPLETADA" || estado === "ENTREGADA";
@@ -184,9 +179,10 @@ function construirPasosSeguimiento(reserva?: Reserva) {
   const esListaParaRetiro = estado === "LISTA_PARA_RETIRO";
   const yaConfirmada = estaConfirmadaPorFarmacia(reserva);
 
-  const fechaCreacion = reserva ? formatearFechaCorta(reserva.fechaCreacion) : "";
+  const fechaCreacion = reserva
+    ? formatearFechaCorta(reserva.fechaCreacion)
+    : "";
 
-  // Caso 1: Reserva cancelada -> coloca la X roja y la hora en el paso exacto donde se detuvo.
   if (esCancelada) {
     const horaCancelacion =
       formatearFechaCorta(reserva?.fechaCancelacion) || fechaCreacion;
@@ -227,7 +223,6 @@ function construirPasosSeguimiento(reserva?: Reserva) {
     });
   }
 
-  // Caso 2: Reserva ya entregada al paciente -> todos los pasos completados.
   if (esCompletada) {
     return [
       {
@@ -257,8 +252,6 @@ function construirPasosSeguimiento(reserva?: Reserva) {
     ];
   }
 
- // Caso 3: Reserva confirmada y alistada por farmacia (LISTA_PARA_RETIRO),
-  // esperando que el paciente vaya a reclamar y el farmacéutico confirme la entrega.
   if (esListaParaRetiro) {
     return [
       {
@@ -288,7 +281,6 @@ function construirPasosSeguimiento(reserva?: Reserva) {
     ];
   }
 
-  // Caso 4A: Ya confirmada por farmacia, pero aún no alistada para retiro.
   if (yaConfirmada) {
     return [
       {
@@ -318,7 +310,6 @@ function construirPasosSeguimiento(reserva?: Reserva) {
     ];
   }
 
-  // Caso 4B: Reserva recién creada y aún pendiente de confirmación por farmacia.
   return [
     {
       etiqueta: "Reserva creada",
@@ -437,14 +428,14 @@ function VerTodo({ href }: { href: string }) {
 
 interface PacienteDashboardSyncProps {
   nombre: string;
-  notificaciones: Notificacion[];
-  fechaInicial: number;
+  notificaciones?: Notificacion[];
+  fechaInicial?: number;
 }
 
 export default function PacienteDashboardSync({
   nombre,
-  notificaciones,
-  fechaInicial,
+  notificaciones: notificacionesIniciales = [],
+  fechaInicial = Date.now(),
 }: PacienteDashboardSyncProps) {
   const [reservas, setReservas] = useState<Reserva[]>([]);
   const [cargandoReservas, setCargandoReservas] = useState(true);
@@ -453,6 +444,13 @@ export default function PacienteDashboardSync({
     Medicamento[]
   >([]);
   const [sedesCatalogo, setSedesCatalogo] = useState<SedeFarmacia[]>([]);
+  const [notificaciones, setNotificaciones] = useState<Notificacion[]>(
+    notificacionesIniciales,
+  );
+  const [cargandoNotificaciones, setCargandoNotificaciones] = useState(
+    notificacionesIniciales.length === 0,
+  );
+  const [fechaReferencia, setFechaReferencia] = useState<number>(fechaInicial);
 
   const { guardados, totalGuardados } = useMedicamentosGuardados();
 
@@ -479,44 +477,53 @@ export default function PacienteDashboardSync({
     }
   };
 
+  const cargarNotificaciones = useCallback(async () => {
+    setCargandoNotificaciones(true);
+    try {
+      const { data } = await apiClient.get<Notificacion[]>("/notifications");
+      setNotificaciones(Array.isArray(data) ? data : []);
+      setFechaReferencia(Date.now());
+    } catch {
+      // Mantiene las iniciales si falla la consulta en el dashboard.
+    } finally {
+      setCargandoNotificaciones(false);
+    }
+  }, []);
+
   useEffect(() => {
     void cargarReservas();
     void cargarCatalogo();
-  }, []);
+    void cargarNotificaciones();
+  }, [cargarNotificaciones]);
 
-const [errorReserva, setErrorReserva] = useState<string | null>(null);
+  const [errorReserva, setErrorReserva] = useState<string | null>(null);
 
-const manejarCancelarReserva = async (reservaId: number) => {
-  setCancelandoId(reservaId);
-  setErrorReserva(null);
+  const manejarCancelarReserva = async (reservaId: number) => {
+    setCancelandoId(reservaId);
+    setErrorReserva(null);
 
-  try {
-    // Llamamos al servicio de reservas para cancelar la reserva en el backend.
-    await reservasService.cancelarReserva(reservaId);
-    // Recargamos la lista para reflejar el nuevo estado en el dashboard.
-    await cargarReservas();
-  } catch (error: unknown) {
-    // Extraemos el mensaje del backend si viene en AxiosError o usamos uno por defecto.
-    const mensajeBackend =
-      (error as { response?: { data?: { message?: string | string[] } } })
-        ?.response?.data?.message;
+    try {
+      await reservasService.cancelarReserva(reservaId);
+      await cargarReservas();
+    } catch (error: unknown) {
+      const mensajeBackend =
+        (error as { response?: { data?: { message?: string | string[] } } })
+          ?.response?.data?.message;
 
-    if (Array.isArray(mensajeBackend)) {
-      setErrorReserva(mensajeBackend.join(", "));
-    } else if (typeof mensajeBackend === "string" && mensajeBackend.trim()) {
-      setErrorReserva(mensajeBackend);
-    } else {
-      setErrorReserva(
-        "No fue posible cancelar la reserva. Verifica su estado actual o que el backend esté activo.",
-      );
+      if (Array.isArray(mensajeBackend)) {
+        setErrorReserva(mensajeBackend.join(", "));
+      } else if (typeof mensajeBackend === "string" && mensajeBackend.trim()) {
+        setErrorReserva(mensajeBackend);
+      } else {
+        setErrorReserva(
+          "No fue posible cancelar la reserva. Verifica su estado actual o que el backend esté activo.",
+        );
+      }
+    } finally {
+      setCancelandoId(null);
     }
-  } finally {
-    // Liberamos el estado de carga sin importar si hubo éxito o error.
-    setCancelandoId(null);
-  }
-};
+  };
 
-  // Reservas activas ordenadas por la fecha de retiro más próxima.
   const reservasActivas = ordenarPorFechaMasProxima(
     reservas.filter((r) => {
       const estado = String(r.estado);
@@ -524,13 +531,8 @@ const manejarCancelarReserva = async (reservaId: number) => {
     }),
   );
 
-  // Todas las reservas ordenadas de la más reciente a la más antigua.
   const reservasRecientes = ordenarPorMasReciente(reservas);
-
-  // Reserva activa más próxima en fecha (para la tarjeta de farmacia activa).
   const reservaActivaProxima = reservasActivas[0];
-
-  // En seguimiento: priorizamos la activa más próxima; si se canceló y no hay activas, mostramos la más reciente.
   const reservaSeguimiento = reservaActivaProxima ?? reservasRecientes[0];
 
   const pasosSeguimiento = construirPasosSeguimiento(reservaSeguimiento);
@@ -572,7 +574,7 @@ const manejarCancelarReserva = async (reservaId: number) => {
       color: "text-[#8052E8]",
     },
     {
-      valor: notificacionesSinLeer,
+      valor: cargandoNotificaciones ? "—" : notificacionesSinLeer,
       etiqueta: "Notificaciones sin leer",
       icono: Bell,
       fondo: "from-[#FFF4D9] to-[#FFEBC2]",
@@ -870,7 +872,10 @@ const manejarCancelarReserva = async (reservaId: number) => {
                   </Link>
                 </div>
                 {errorReserva && (
-                  <p role="alert" className="mt-2 text-xs font-semibold text-[#C62828]">
+                  <p
+                    role="alert"
+                    className="mt-2 text-xs font-semibold text-[#C62828]"
+                  >
                     {errorReserva}
                   </p>
                 )}
@@ -1026,7 +1031,11 @@ const manejarCancelarReserva = async (reservaId: number) => {
             titulo="Notificaciones recientes"
             accion={<VerTodo href="/notificaciones" />}
           >
-            {recientesNotificaciones.length > 0 ? (
+            {cargandoNotificaciones && recientesNotificaciones.length === 0 ? (
+              <p className="py-5 text-center text-xs text-[#64748B]">
+                Cargando notificaciones...
+              </p>
+            ) : recientesNotificaciones.length > 0 ? (
               <ul className="mt-2 divide-y divide-[#E5EDF8]">
                 {recientesNotificaciones.map((notificacion) => (
                   <li key={notificacion.id}>
@@ -1054,7 +1063,7 @@ const manejarCancelarReserva = async (reservaId: number) => {
                         >
                           {formatearTiempoRelativo(
                             notificacion.fechaCreacion,
-                            fechaInicial,
+                            fechaReferencia,
                           )}
                         </time>
                       </span>
