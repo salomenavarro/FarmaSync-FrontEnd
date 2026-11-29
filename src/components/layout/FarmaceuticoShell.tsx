@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Inter } from "next/font/google";
+import { useState } from "react";
 
 import {
   Boxes,
@@ -11,6 +12,8 @@ import {
   Home,
   Package,
   User,
+  Menu,
+  X,
 } from "lucide-react";
 
 import type { LucideIcon } from "lucide-react";
@@ -230,61 +233,140 @@ function Sidebar({ name }: { name: string }) {
 }
 
 // =========================================================
-// BARRA SUPERIOR (CELULAR Y TABLET)
+// MENÚ RESPONSIVE (CELULAR Y TABLET)
 // =========================================================
 
-function MobileBar() {
+function MobileBar({ name }: { name: string }) {
   const pathname = usePathname();
+  const [open, setOpen] = useState(false);
 
   return (
-    <header className="shrink-0 bg-gradient-to-b from-[#0B1F5C] to-[#0F2A75] px-4 pb-3 pt-3 text-white lg:hidden">
-      <div className="flex items-center justify-between gap-3">
+    <header
+      className="
+        sticky top-0 z-40
+        bg-[#0B1F5C]
+        text-white shadow-md
+        lg:hidden
+      "
+    >
+      {/* ENCABEZADO MÓVIL */}
+
+      <div className="flex items-center justify-between gap-3 px-4 py-3">
         <Link
           href="/farmaceutico/dashboard"
+          onClick={() => setOpen(false)}
           className={`flex items-center gap-3 rounded-full ${FOCUS}`}
         >
           <Logo />
         </Link>
 
+        {/* BOTÓN DEL MENÚ HAMBURGUESA */}
+
+        <button
+          type="button"
+          onClick={() => setOpen((previous) => !previous)}
+          aria-label={open ? "Cerrar menú" : "Abrir menú"}
+          aria-expanded={open}
+          aria-controls="farmaceutico-mobile-navigation"
+          className={`rounded-xl p-2 hover:bg-white/10 ${FOCUS}`}
+        >
+          {open ? (
+            <X size={25} aria-hidden="true" />
+          ) : (
+            <Menu size={25} aria-hidden="true" />
+          )}
+        </button>
+      </div>
+
+      {/* MENÚ DESPLEGABLE */}
+
+      <div
+        id="farmaceutico-mobile-navigation"
+        hidden={!open}
+        className="
+          max-h-[80dvh]
+          space-y-5
+          overflow-y-auto
+          overscroll-contain
+          border-t border-white/10
+          px-4 pb-5 pt-4
+        "
+      >
+        {/* IDENTIFICACIÓN DEL PANEL */}
+
+        <div className="rounded-2xl border border-white/10 bg-white/10 px-4 py-3">
+          <p
+            className={`${titleFont.className} text-base font-extrabold`}
+          >
+            Panel farmacéutico
+          </p>
+
+          <p className="mt-0.5 text-sm text-[#C3D4F7]">
+            Gestión de farmacia
+          </p>
+        </div>
+
+        {/* MENÚ DE NAVEGACIÓN */}
+
+        <nav aria-label="Navegación móvil del farmacéutico">
+          <p className="mb-3 px-3 text-[10px] font-bold uppercase tracking-[0.15em] text-blue-200/80">
+            Menú principal
+          </p>
+
+          <ul className="flex flex-col gap-1">
+            {MAIN_NAV.map(({ href, label, icon: Icon }) => {
+              const active = isActive(pathname, href);
+
+              return (
+                <li key={href}>
+                  <Link
+                    href={href}
+                    onClick={() => setOpen(false)}
+                    aria-current={active ? "page" : undefined}
+                    className={`${NAV_LINK} ${classesItem(active)}`}
+                  >
+                    <Icon
+                      size={22}
+                      className="shrink-0"
+                      aria-hidden="true"
+                    />
+
+                    <span>{label}</span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
+
+        {/* PERFIL DEL FARMACÉUTICO */}
+
+        <div className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.07] p-3">
+          <span
+            aria-hidden="true"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#0876E9]"
+          >
+            <User size={22} />
+          </span>
+
+          <div className="min-w-0">
+            <p className="truncate text-sm font-semibold">
+              {name}
+            </p>
+
+            <p className="mt-0.5 text-xs text-blue-200">
+              Farmacéutico
+            </p>
+          </div>
+        </div>
+
         {/* COMPONENTE REUTILIZABLE DE CIERRE DE SESIÓN */}
 
         <LogoutButton
-          iconOnly
           iconSize={22}
-          className={`rounded-full p-2 text-white hover:bg-white/10 ${FOCUS}`}
+          className={`${NAV_LINK} text-white hover:bg-white/10`}
         />
       </div>
-
-      {/* NAVEGACIÓN MÓVIL */}
-
-      <nav
-        aria-label="Panel farmacéutico"
-        className="mt-3"
-      >
-        <ul className="flex gap-2 overflow-x-auto pb-1">
-          {MAIN_NAV.map(({ href, label, icon: Icon }) => {
-            const active = isActive(pathname, href);
-
-            return (
-              <li key={href} className="shrink-0">
-                <Link
-                  href={href}
-                  aria-current={active ? "page" : undefined}
-                  className={`flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold transition-colors ${FOCUS} ${classesItem(active)}`}
-                >
-                  <Icon
-                    size={18}
-                    className="shrink-0"
-                    aria-hidden="true"
-                  />
-
-                  <span>{label}</span>
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      </nav>
     </header>
   );
 }
@@ -304,9 +386,16 @@ export default function FarmaceuticoShell({
 }) {
   return (
     <div className="flex min-h-dvh flex-col bg-[#F5F9FF] text-[#14285B] lg:flex-row">
-      <MobileBar />
+
+      {/* MENÚ MÓVIL */}
+
+      <MobileBar name={usuario.nombreCompleto} />
+
+      {/* MENÚ LATERAL DE ESCRITORIO */}
 
       <Sidebar name={usuario.nombreCompleto} />
+
+      {/* CONTENIDO PRINCIPAL */}
 
       <main className="min-w-0 flex-1">
         {children}

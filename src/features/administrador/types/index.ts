@@ -1,12 +1,9 @@
 // =========================================================
-// ESTADO DEL FARMACÉUTICO
+// FARMACÉUTICOS
 // =========================================================
 
-export type EstadoFarmaceutico = "ACTIVO" | "INACTIVO";
-
-// =========================================================
-// SEDES DE FARMACIA
-// =========================================================
+export type EstadoFarmaceutico =
+  "ACTIVO" | "INACTIVO";
 
 export interface SedeFarmacia {
   id: number;
@@ -15,10 +12,6 @@ export interface SedeFarmacia {
   ciudad: string;
   activa: boolean;
 }
-
-// =========================================================
-// FARMACÉUTICOS
-// =========================================================
 
 export interface Farmaceutico {
   id: number;
@@ -31,10 +24,6 @@ export interface Farmaceutico {
   estado: EstadoFarmaceutico;
   fechaCreacion: string;
 }
-
-// =========================================================
-// FORMULARIO DE CREACIÓN Y EDICIÓN
-// =========================================================
 
 export interface FarmaceuticoFormData {
   nombres: string;
@@ -56,20 +45,37 @@ export interface IndicadoresDashboard {
   sedesRegistradas: number;
   reservasTotales: number;
   medicamentosEnAlerta: number;
+  medicamentosAgotados?: number;
 }
 
 // =========================================================
-// ALERTAS DE DESABASTECIMIENTO
+// ALERTAS DE STOCK
 // =========================================================
 
-export type NivelAlerta = "CRITICO" | "BAJO";
+export type NivelAlerta =
+  "CRITICO" | "BAJO";
 
 export interface AlertaStock {
   id: number;
   medicamento: string;
   sedeId: number;
+  sedeNombre?: string;
+  ciudad?: string;
   unidadesDisponibles: number;
   nivel: NivelAlerta;
+}
+
+// =========================================================
+// DESABASTECIMIENTO POR SEDE
+// =========================================================
+
+export interface DesabastecimientoPorSede {
+  sedeId: number;
+  sedeNombre: string;
+  ciudad: string;
+  medicamentosAgotados: number;
+  medicamentosStockBajo: number;
+  totalEnAlerta: number;
 }
 
 // =========================================================
@@ -79,6 +85,7 @@ export interface AlertaStock {
 export interface DemandaMedicamentos {
   fecha: string;
   sedeId: number;
+  sedeNombre?: string;
   cantidadSolicitudes: number;
 }
 
@@ -90,16 +97,36 @@ export interface EfectividadReservas {
   totalReservas: number;
   reservasEntregadas: number;
   reservasNoEfectuadas: number;
+  reservasPendientes?: number;
+  porcentajeEfectividad?: number;
 }
 
 // =========================================================
-// RESPUESTA CONSOLIDADA DEL DASHBOARD EPS
+// FILTROS DE REPORTES
+// =========================================================
+
+export interface FiltroReporteEps {
+  sedeId?: number;
+  fechaInicio?: string;
+  fechaFin?: string;
+}
+
+// =========================================================
+// FORMATOS DE EXPORTACIÓN
+// =========================================================
+
+export type FormatoReporte =
+  "excel" | "pdf";
+
+// =========================================================
+// RESPUESTA DEL DASHBOARD ADMINISTRATIVO
 // =========================================================
 
 export interface AdminDashboardData {
   sedes: SedeFarmacia[];
   indicadores: IndicadoresDashboard;
   alertasStock: AlertaStock[];
+  desabastecimientoPorSede?: DesabastecimientoPorSede[];
   demanda: DemandaMedicamentos[];
   efectividad: EfectividadReservas;
 }
