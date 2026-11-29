@@ -48,7 +48,6 @@ interface ConfiguracionVisual {
   fondo: string;
 }
 
-// Configuración visual según el tipo de notificación.
 const CONFIGURACION_VISUAL: Record<
   TipoNotificacion,
   ConfiguracionVisual
@@ -105,7 +104,6 @@ const CONFIGURACION_VISUAL: Record<
   },
 };
 
-// Determina la acción correspondiente a cada notificación.
 function obtenerAccion(notificacion: Notificacion) {
   switch (notificacion.tipo) {
     case "REABASTECIMIENTO":
@@ -151,10 +149,13 @@ export default function NotificacionCard({
   onMarcarComoNoLeida,
 }: NotificacionCardProps) {
   const configuracion =
-    CONFIGURACION_VISUAL[notificacion.tipo];
+    CONFIGURACION_VISUAL[notificacion.tipo] ??
+    CONFIGURACION_VISUAL.CONFIRMACION_RESERVA;
 
   const Icono = configuracion.icono;
   const accion = obtenerAccion(notificacion);
+  const etiquetaTipo =
+    TIPOS_NOTIFICACION[notificacion.tipo] ?? notificacion.tipo;
 
   return (
     <article
@@ -164,7 +165,6 @@ export default function NotificacionCard({
           : "border-[#C8DCF8] bg-[#F0F6FF]"
       }`}
     >
-      {/* Indicador lateral de notificación sin leer */}
       {!notificacion.leida && (
         <div
           aria-hidden="true"
@@ -173,7 +173,6 @@ export default function NotificacionCard({
       )}
 
       <div className="flex items-start gap-3 sm:gap-4">
-        {/* Icono principal */}
         <div
           className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] sm:h-12 sm:w-12 ${configuracion.fondo} ${configuracion.color}`}
         >
@@ -184,9 +183,7 @@ export default function NotificacionCard({
           />
         </div>
 
-        {/* Contenido */}
         <div className="min-w-0 flex-1">
-          {/* Título y fecha */}
           <div className="flex flex-col gap-1 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
             <div className="flex min-w-0 items-center gap-2">
               <h3 className="break-words text-[15px] font-bold leading-snug text-[#14285B]">
@@ -217,12 +214,10 @@ export default function NotificacionCard({
             </time>
           </div>
 
-          {/* Mensaje */}
           <p className="mt-2 break-words text-[13px] leading-relaxed text-[#475569] sm:text-sm">
             {notificacion.mensaje}
           </p>
 
-          {/* Información complementaria */}
           <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
             {notificacion.codigoReserva && (
               <span className="inline-flex items-center gap-1.5 text-xs text-[#64748B]">
@@ -251,7 +246,6 @@ export default function NotificacionCard({
             )}
           </div>
 
-          {/* Fecha límite de retiro */}
           {notificacion.fechaVencimiento &&
             notificacion.tipo !== "EXPIRACION" && (
               <div className="mt-3 flex flex-wrap items-center gap-1.5 text-xs text-[#475569]">
@@ -271,12 +265,11 @@ export default function NotificacionCard({
               </div>
             )}
 
-          {/* Clasificación y estado */}
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <span
               className={`inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-semibold ${configuracion.fondo} ${configuracion.color}`}
             >
-              {TIPOS_NOTIFICACION[notificacion.tipo]}
+              {etiquetaTipo}
             </span>
 
             {notificacion.prioridad === "URGENTE" && (
@@ -310,7 +303,6 @@ export default function NotificacionCard({
             </span>
           </div>
 
-          {/* Acciones */}
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[#DCE4EF] pt-3">
             <Link
               href={accion.href}

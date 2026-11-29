@@ -1,9 +1,8 @@
 "use client";
 
-import { Info } from "lucide-react";
+import { AlertCircle, LoaderCircle, RefreshCw } from "lucide-react";
 
 import type { Notificacion } from "../types";
-
 import { useNotificaciones } from "../hooks/useNotificaciones";
 
 import NotificacionesHeader from "./NotificacionesHeader";
@@ -14,18 +13,22 @@ import NotificacionCard from "./NotificacionCard";
 import NotificacionesEmptyState from "./NotificacionesEmptyState";
 
 interface NotificacionesViewProps {
-  notificacionesIniciales: Notificacion[];
-  fechaInicial: number;
+  notificacionesIniciales?: Notificacion[];
+  fechaInicial?: number;
 }
 
 export default function NotificacionesView({
-  notificacionesIniciales,
-  fechaInicial,
+  notificacionesIniciales = [],
+  fechaInicial = Date.now(),
 }: NotificacionesViewProps) {
   const {
     notificacionesFiltradas,
     notificacionesAgrupadas,
     indicadores,
+    ahora,
+    cargando,
+    error,
+    recargarNotificaciones,
     vista,
     setVista,
     filtros,
@@ -35,27 +38,37 @@ export default function NotificacionesView({
     marcarComoLeida,
     marcarComoNoLeida,
     marcarTodasComoLeidas,
-  } = useNotificaciones(
-    notificacionesIniciales,
-    fechaInicial
-  );
+  } = useNotificaciones(notificacionesIniciales, fechaInicial);
 
-  const cantidadResultados =
-    notificacionesFiltradas.length;
+  const cantidadResultados = notificacionesFiltradas.length;
 
   return (
     <div className="min-h-full min-w-0 bg-[#F5F9FF] p-3">
       <div className="mx-auto w-full space-y-3">
-
-        {/* Encabezado principal */}
         <NotificacionesHeader />
 
-        {/* Indicadores generales */}
-        <NotificacionesStats
-          indicadores={indicadores}
-        />
+        {error && (
+          <div
+            role="alert"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-[16px] border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-800"
+          >
+            <div className="flex items-center gap-2">
+              <AlertCircle size={18} className="shrink-0 text-red-600" />
+              <span>{error}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => void recargarNotificaciones()}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-white px-3 py-1.5 font-semibold text-red-700 hover:bg-red-100"
+            >
+              <RefreshCw size={14} />
+              Reintentar
+            </button>
+          </div>
+        )}
 
-        {/* Pestañas y filtros */}
+        <NotificacionesStats indicadores={indicadores} />
+
         <section
           aria-label="Controles de notificaciones"
           className="rounded-[20px] border border-[#E0E8F3] bg-white p-4 shadow-sm"
@@ -64,9 +77,7 @@ export default function NotificacionesView({
             vista={vista}
             indicadores={indicadores}
             onChange={setVista}
-            onMarcarTodasComoLeidas={
-              marcarTodasComoLeidas
-            }
+            onMarcarTodasComoLeidas={() => void marcarTodasComoLeidas()}
           />
 
           <NotificacionesFilters
@@ -76,7 +87,6 @@ export default function NotificacionesView({
           />
         </section>
 
-        {/* Encabezado de resultados */}
         <div className="flex flex-wrap items-center justify-between gap-2 px-1">
           <h2 className="text-base font-bold text-[#14285B] sm:text-lg">
             {vista === "SIN_LEER"
@@ -86,57 +96,49 @@ export default function NotificacionesView({
                 : "Todas las notificaciones"}
           </h2>
 
-          <span
-            aria-live="polite"
-            className="text-[13px] text-[#64748B]"
-          >
+          <span aria-live="polite" className="text-[13px] text-[#64748B]">
             {cantidadResultados}{" "}
-            {cantidadResultados === 1
-              ? "notificación"
-              : "notificaciones"}
+            {cantidadResultados === 1 ? "notificación" : "notificaciones"}
           </span>
         </div>
 
-        {/* Listado de notificaciones */}
-        {cantidadResultados > 0 ? (
+        {cargando ? (
+          <div
+            role="status"
+            className="flex min-h-[260px] flex-col items-center justify-center gap-3 rounded-[20px] border border-[#E0E8F3] bg-white p-6"
+          >
+            <LoaderCircle size={30} className="animate-spin text-[#0755D8]" />
+            <p className="text-sm text-[#64748B]">
+              Cargando tus notificaciones...
+            </p>
+          </div>
+        ) : cantidadResultados > 0 ? (
           <section
             aria-label="Listado de notificaciones"
             className="space-y-4"
           >
             {notificacionesAgrupadas.map((grupo) => (
-              <section
-                key={grupo.fecha}
-                className="space-y-3"
-              >
-                {/* Agrupación cronológica */}
+              <section key={grupo.fecha} className="space-y-3">
                 <div className="flex items-center gap-3 px-1">
                   <h3 className="shrink-0 text-xs font-semibold uppercase tracking-wide text-[#64748B]">
                     {grupo.fecha}
                   </h3>
-
                   <div
                     aria-hidden="true"
                     className="h-px flex-1 bg-[#E0E8F3]"
                   />
                 </div>
 
-                {/* Tarjetas del grupo */}
                 <div className="space-y-3">
-                  {grupo.notificaciones.map(
-                    (notificacion) => (
-                      <NotificacionCard
-                        key={notificacion.id}
-                        notificacion={notificacion}
-                        ahora={fechaInicial}
-                        onMarcarComoLeida={
-                          marcarComoLeida
-                        }
-                        onMarcarComoNoLeida={
-                          marcarComoNoLeida
-                        }
-                      />
-                    )
-                  )}
+                  {grupo.notificaciones.map((notificacion) => (
+                    <NotificacionCard
+                      key={notificacion.id}
+                      notificacion={notificacion}
+                      ahora={ahora}
+                      onMarcarComoLeida={(id) => void marcarComoLeida(id)}
+                      onMarcarComoNoLeida={(id) => void marcarComoNoLeida(id)}
+                    />
+                  ))}
                 </div>
               </section>
             ))}
@@ -149,31 +151,6 @@ export default function NotificacionesView({
             onVerTodas={() => setVista("TODAS")}
           />
         )}
-
-        {/* Aviso temporal de datos simulados */}
-        <div className="flex items-start gap-3 rounded-[16px] border border-[#D5E5FC] bg-[#EAF3FF] p-4">
-          <Info
-            size={19}
-            aria-hidden="true"
-            className="mt-0.5 shrink-0 text-[#0755D8]"
-          />
-
-          <div>
-            <p className="text-[13px] font-semibold text-[#14285B]">
-              Información sobre las notificaciones
-            </p>
-
-            <p className="mt-1 text-xs leading-relaxed text-[#475569]">
-              Actualmente se muestran datos simulados
-              para la validación de la interfaz. Las
-              notificaciones automáticas y su estado
-              de lectura estarán disponibles de forma
-              persistente cuando se realice la
-              integración con el servidor.
-            </p>
-          </div>
-        </div>
-
       </div>
     </div>
   );
