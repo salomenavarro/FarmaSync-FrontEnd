@@ -9,6 +9,8 @@ export interface SedeFarmacia {
   ciudad: string;
   zona: string;
   direccion: string;
+  horaApertura?: string | null;
+  horaCierre?: string | null;
   latitud?: number | null;
   longitud?: number | null;
   distanciaKm?: number;

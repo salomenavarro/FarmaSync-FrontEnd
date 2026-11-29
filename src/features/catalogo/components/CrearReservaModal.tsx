@@ -5,6 +5,9 @@ import { useQuery } from "@tanstack/react-query";
 import {
   CalendarDays,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  Clock,
   FileText,
   MapPin,
   Pill,
@@ -18,6 +21,14 @@ import { useCrearReserva } from "@/features/reservas/hooks/useCrearReserva";
 import type { Reserva } from "@/features/reservas/types";
 import { getReservasErrorMessage } from "@/features/reservas/utils/get-reservas-error-message";
 import type { Medicamento, SedeFarmacia } from "../types";
+import {
+  construirFechaRecogidaColombia,
+  esDiaHabilColombia,
+  formatearHora12Colombia,
+  generarFranjasHorarias,
+  obtenerFestivosColombia,
+  obtenerHoyColombiaIso,
+} from "../utils/colombia-agenda";
 
 interface DependienteOpcion {
   id: number;
@@ -36,25 +47,42 @@ interface CrearReservaModalProps {
   onReservaCreada?: (reserva: Reserva) => void;
 }
 
-// Calcula la fecha máxima permitida sumando 5 días hábiles (lunes a viernes)
-// desde hoy, en formato YYYY-MM-DD para inputs tipo date.
-function calcularFechaMaximaHabilIso(desde: Date = new Date()): string {
-  const fecha = new Date(desde);
-  let diasHabiles = 0;
+const MESES_ES = [
+  "Enero",
+  "Febrero",
+  "Marzo",
+  "Abril",
+  "Mayo",
+  "Junio",
+  "Julio",
+  "Agosto",
+  "Septiembre",
+  "Octubre",
+  "Noviembre",
+  "Diciembre",
+];
 
-  while (diasHabiles < 5) {
-    fecha.setDate(fecha.getDate() + 1);
-    const diaSemana = fecha.getDay();
-    if (diaSemana !== 0 && diaSemana !== 6) {
-      diasHabiles++;
-    }
-  }
-
-  return fecha.toISOString().split("T")[0];
+function formatearFechaCortaEs(isoDate: string): string {
+  const [y, m, d] = isoDate.split("-").map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d, 12, 0, 0));
+  return new Intl.DateTimeFormat("es-CO", {
+    timeZone: "America/Bogota",
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  }).format(dt);
 }
 
-function obtenerHoyIso(): string {
-  return new Date().toISOString().split("T")[0];
+function primerDiaHabilDesde(isoBase: string): string {
+  const [y, m, d] = isoBase.split("-").map(Number);
+  const cur = new Date(Date.UTC(y, m - 1, d, 12, 0, 0));
+  for (let i = 0; i < 30; i++) {
+    const iso = cur.toISOString().slice(0, 10);
+    if (esDiaHabilColombia(iso).valido) return iso;
+    cur.setUTCDate(cur.getUTCDate() + 1);
+  }
+  return isoBase;
 }
 
 export default function CrearReservaModal({
@@ -86,11 +114,46 @@ export default function CrearReservaModal({
     return sedesConStock[0]?.id ?? sedeInicial.id;
   }, [medicamento.stockPorSede, sedeInicial.id, sedesConStock]);
 
+  const fechaMinima = useMemo(() => obtenerHoyColombiaIso(), []);
+  const fechaInicialHabil = useMemo(
+    () => primerDiaHabilDesde(fechaMinima),
+    [fechaMinima]
+  );
+
   const [sedeId, setSedeId] = useState<string>(sedePorDefectoId);
   const [beneficiarioSeleccionado, setBeneficiarioSeleccionado] =
     useState<string>("TITULAR");
   const [numeroOrdenMedica, setNumeroOrdenMedica] = useState<string>("");
-  const [fechaRecogida, setFechaRecogida] = useState<string>(obtenerHoyIso());
+  const [fechaRecogida, setFechaRecogida] = useState<string>(fechaInicialHabil);
+  const [calendarioAbierto, setCalendarioAbierto] = useState<boolean>(false);
+
+  const [initY, initM] = fechaInicialHabil.split("-").map(Number);
+  const [mesVista, setMesVista] = useState<{ year: number; month: number }>({
+    year: initY,
+    month: (initM || 1) - 1,
+  });
+
+  const sedeActual = useMemo(
+    () => sedes.find((s) => s.id === sedeId) ?? sedeInicial,
+    [sedes, sedeId, sedeInicial]
+  );
+
+  const franjasHorarias = useMemo(
+    () =>
+      generarFranjasHorarias(
+        sedeActual?.horaApertura,
+        sedeActual?.horaCierre,
+        30
+      ),
+    [sedeActual?.horaApertura, sedeActual?.horaCierre]
+  );
+
+  const [horaRecogida, setHoraRecogida] = useState<string>(
+    franjasHorarias[0]?.value ?? "08:00"
+  );
+  const [slotsOcupadosPorClave, setSlotsOcupadosPorClave] = useState<
+    Record<string, boolean>
+  >({});
   const [errorForm, setErrorForm] = useState<string | null>(null);
   const [reservaConfirmada, setReservaConfirmada] = useState<Reserva | null>(
     null
@@ -98,7 +161,6 @@ export default function CrearReservaModal({
 
   const crearReservaMutation = useCrearReserva();
 
-  // Consulta opcional de integrantes del Plan Familiar para elegir beneficiario.
   const { data: dependientes = [] } = useQuery<DependienteOpcion[]>({
     queryKey: ["grupo-familiar", "dependientes-reserva"],
     queryFn: async () => {
@@ -118,13 +180,28 @@ export default function CrearReservaModal({
   });
 
   useEffect(() => {
+    const hoy = obtenerHoyColombiaIso();
+    const habil = primerDiaHabilDesde(hoy);
+    const [y, m] = habil.split("-").map(Number);
+
     setSedeId(sedePorDefectoId);
     setBeneficiarioSeleccionado("TITULAR");
     setNumeroOrdenMedica("");
-    setFechaRecogida(obtenerHoyIso());
+    setFechaRecogida(habil);
+    setCalendarioAbierto(false);
+    setMesVista({ year: y, month: (m || 1) - 1 });
     setErrorForm(null);
     setReservaConfirmada(null);
   }, [sedePorDefectoId, medicamento.id, isOpen]);
+
+  useEffect(() => {
+    if (
+      franjasHorarias.length > 0 &&
+      !franjasHorarias.some((f) => f.value === horaRecogida)
+    ) {
+      setHoraRecogida(franjasHorarias[0].value);
+    }
+  }, [franjasHorarias, horaRecogida]);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -137,12 +214,52 @@ export default function CrearReservaModal({
     }
   }, [isOpen]);
 
-  const fechaMinima = obtenerHoyIso();
-  const fechaMaxima = calcularFechaMaximaHabilIso();
-
   const stockSedeElegida =
     medicamento.stockPorSede.find((item) => item.sedeId === sedeId)
       ?.cantidad ?? 0;
+
+  const diasCalendario = useMemo(() => {
+    const { year, month } = mesVista;
+    const festivosSet = obtenerFestivosColombia(year);
+    const primerDiaSemana = new Date(Date.UTC(year, month, 1, 12)).getUTCDay();
+    const offsetInicio = primerDiaSemana === 0 ? 6 : primerDiaSemana - 1; // Lunes = 0
+    const totalDiasMes = new Date(Date.UTC(year, month + 1, 0, 12)).getUTCDate();
+
+    const celdas: Array<{
+      iso: string | null;
+      dia: number | null;
+      deshabilitado: boolean;
+    }> = [];
+
+    for (let i = 0; i < offsetInicio; i++) {
+      celdas.push({ iso: null, dia: null, deshabilitado: true });
+    }
+
+    for (let dia = 1; dia <= totalDiasMes; dia++) {
+      const iso = `${year}-${String(month + 1).padStart(2, "0")}-${String(
+        dia
+      ).padStart(2, "0")}`;
+      const dow = new Date(Date.UTC(year, month, dia, 12)).getUTCDay();
+      const esFinDeSemana = dow === 0 || dow === 6;
+      const esFestivo = festivosSet.has(iso);
+      const esPasado = iso < fechaMinima;
+
+      celdas.push({
+        iso,
+        dia,
+        deshabilitado: esFinDeSemana || esFestivo || esPasado,
+      });
+    }
+
+    return celdas;
+  }, [mesVista, fechaMinima]);
+
+  function cambiarMes(delta: number) {
+    setMesVista((prev) => {
+      const dt = new Date(Date.UTC(prev.year, prev.month + delta, 1, 12));
+      return { year: dt.getUTCFullYear(), month: dt.getUTCMonth() };
+    });
+  }
 
   async function manejarSubmit(event: React.FormEvent) {
     event.preventDefault();
@@ -168,6 +285,25 @@ export default function CrearReservaModal({
       return;
     }
 
+    const validacionDia = esDiaHabilColombia(fechaRecogida);
+    if (!validacionDia.valido) {
+      setErrorForm(
+        validacionDia.motivo ??
+          "Las reservas solo se permiten en días hábiles, de lunes a viernes."
+      );
+      return;
+    }
+
+    if (!horaRecogida) {
+      setErrorForm("Selecciona una hora de recogida dentro del horario de la sede.");
+      return;
+    }
+
+    const fechaRecogidaIso = construirFechaRecogidaColombia(
+      fechaRecogida,
+      horaRecogida
+    );
+
     const dependienteId =
       beneficiarioSeleccionado === "TITULAR"
         ? undefined
@@ -179,18 +315,24 @@ export default function CrearReservaModal({
         medicamentoId: Number(medicamento.id),
         ...(dependienteId ? { dependienteId } : {}),
         numeroOrdenMedica: ordenLimpia,
-        fechaRecogida,
+        fechaRecogida: fechaRecogidaIso,
       });
 
       setReservaConfirmada(creada);
       onReservaCreada?.(creada);
     } catch (error) {
-      setErrorForm(
-        getReservasErrorMessage(
-          error,
-          "No se pudo completar la reserva. Verifica los datos e inténtalo de nuevo."
-        )
+      const mensaje = getReservasErrorMessage(
+        error,
+        "No se pudo completar la reserva. Verifica los datos e inténtalo de nuevo."
       );
+      if (
+        mensaje.toLowerCase().includes("ya está ocupado") ||
+        mensaje.toLowerCase().includes("ya tienes una reserva activa")
+      ) {
+        const claveSlot = `${sedeId}|${fechaRecogida}|${horaRecogida}`;
+        setSlotsOcupadosPorClave((prev) => ({ ...prev, [claveSlot]: true }));
+      }
+      setErrorForm(mensaje);
     }
   }
 
@@ -202,7 +344,7 @@ export default function CrearReservaModal({
         event.preventDefault();
         onCerrar();
       }}
-      className="fixed inset-0 m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-[540px] overflow-y-auto rounded-[24px] border border-[#E0E8F3] bg-white p-0 text-[#14285B] shadow-2xl backdrop:bg-[#0B1F5C]/50 backdrop:backdrop-blur-sm"
+      className="fixed inset-0 m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-[560px] overflow-y-auto rounded-[24px] border border-[#E0E8F3] bg-white p-0 text-[#14285B] shadow-2xl backdrop:bg-[#0B1F5C]/50 backdrop:backdrop-blur-sm"
     >
       <header className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-[#E0E8F3] bg-white px-5 py-4 sm:px-6">
         <div className="flex items-center gap-3">
@@ -332,6 +474,12 @@ export default function CrearReservaModal({
                   );
                 })}
               </select>
+              <p className="mt-1.5 flex items-center gap-1.5 text-[11px] font-medium text-[#0755D8]">
+                <Clock size={13} aria-hidden="true" />
+                Atención lunes a viernes:{" "}
+                {formatearHora12Colombia(sedeActual?.horaApertura)} a{" "}
+                {formatearHora12Colombia(sedeActual?.horaCierre)}
+              </p>
             </div>
 
             {/* NÚMERO DE FÓRMULA / ORDEN MÉDICA */}
@@ -355,25 +503,130 @@ export default function CrearReservaModal({
               />
             </div>
 
-            {/* FECHA DE RECOGIDA (MÁX. 5 DÍAS HÁBILES) */}
-            <div>
-              <label
-                htmlFor="fecha-recogida-reserva"
-                className="mb-1.5 flex items-center gap-2 text-xs font-bold text-[#14285B]"
-              >
-                <CalendarDays size={15} className="text-[#0755D8]" />
-                Fecha de recogida (máximo 5 días hábiles)
-              </label>
-              <input
-                id="fecha-recogida-reserva"
-                type="date"
-                required
-                min={fechaMinima}
-                max={fechaMaxima}
-                value={fechaRecogida}
-                onChange={(e) => setFechaRecogida(e.target.value)}
-                className="h-11 w-full rounded-xl border border-[#DCE4EF] bg-[#F8FAFD] px-3.5 text-xs font-semibold text-[#14285B] outline-none focus:border-[#0755D8] focus:bg-white"
-              />
+            {/* DÍA HÁBIL (LUN - VIE) Y HORA DE RECOGIDA */}
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="relative">
+                <label
+                  htmlFor="fecha-recogida-reserva"
+                  className="mb-1.5 flex items-center gap-2 text-xs font-bold text-[#14285B]"
+                >
+                  <CalendarDays size={15} className="text-[#0755D8]" />
+                  Día hábil (lun - vie)
+                </label>
+                <button
+                  id="fecha-recogida-reserva"
+                  type="button"
+                  onClick={() => setCalendarioAbierto((prev) => !prev)}
+                  className="flex h-11 w-full cursor-pointer items-center justify-between rounded-xl border border-[#DCE4EF] bg-[#F8FAFD] px-3.5 text-xs font-semibold text-[#14285B] outline-none hover:border-[#0755D8] focus:border-[#0755D8] focus:bg-white"
+                >
+                  <span>{formatearFechaCortaEs(fechaRecogida)}</span>
+                  <CalendarDays size={15} className="text-[#64748B]" />
+                </button>
+
+                {calendarioAbierto && (
+                  <div className="absolute left-0 z-20 mt-1.5 w-72 rounded-2xl border border-[#DCE4EF] bg-white p-3 shadow-xl">
+                    <div className="mb-2 flex items-center justify-between">
+                      <button
+                        type="button"
+                        onClick={() => cambiarMes(-1)}
+                        className="cursor-pointer rounded-lg p-1 text-[#475569] hover:bg-[#F1F5F9]"
+                        aria-label="Mes anterior"
+                      >
+                        <ChevronLeft size={16} />
+                      </button>
+                      <span className="text-xs font-bold text-[#14285B]">
+                        {MESES_ES[mesVista.month]} {mesVista.year}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => cambiarMes(1)}
+                        className="cursor-pointer rounded-lg p-1 text-[#475569] hover:bg-[#F1F5F9]"
+                        aria-label="Mes siguiente"
+                      >
+                        <ChevronRight size={16} />
+                      </button>
+                    </div>
+
+                    <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-bold text-[#64748B]">
+                      <span>Lun</span>
+                      <span>Mar</span>
+                      <span>Mié</span>
+                      <span>Jue</span>
+                      <span>Vie</span>
+                      <span className="text-[#94A3B8]">Sáb</span>
+                      <span className="text-[#94A3B8]">Dom</span>
+                    </div>
+
+                    <div className="mt-1 grid grid-cols-7 gap-1 text-center text-xs">
+                      {diasCalendario.map((celda, idx) => {
+                        if (!celda.iso || !celda.dia) {
+                          return <span key={`empty-${idx}`} className="h-8" />;
+                        }
+                        const seleccionada = celda.iso === fechaRecogida;
+                        return (
+                          <button
+                            key={celda.iso}
+                            type="button"
+                            disabled={celda.deshabilitado}
+                            onClick={() => {
+                              setFechaRecogida(celda.iso!);
+                              setCalendarioAbierto(false);
+                              setErrorForm(null);
+                            }}
+                            className={`h-8 rounded-lg font-semibold transition-colors ${
+                              seleccionada
+                                ? "bg-[#0755D8] text-white"
+                                : celda.deshabilitado
+                                  ? "cursor-not-allowed text-[#CBD5E1] line-through"
+                                  : "cursor-pointer text-[#14285B] hover:bg-[#E8F1FF] hover:text-[#0755D8]"
+                            }`}
+                          >
+                            {celda.dia}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <p className="mt-2.5 border-t border-[#E2E8F0] pt-2 text-[11px] text-[#64748B]">
+                      Sábados, domingos y festivos están deshabilitados.
+                    </p>
+                  </div>
+                )}
+              </div>
+
+              <div>
+                <label
+                  htmlFor="hora-recogida-reserva"
+                  className="mb-1.5 flex items-center gap-2 text-xs font-bold text-[#14285B]"
+                >
+                  <Clock size={15} className="text-[#0755D8]" />
+                  Hora de recogida
+                </label>
+                <select
+                  id="hora-recogida-reserva"
+                  value={horaRecogida}
+                  onChange={(e) => {
+                    setHoraRecogida(e.target.value);
+                    setErrorForm(null);
+                  }}
+                  className="h-11 w-full rounded-xl border border-[#DCE4EF] bg-[#F8FAFD] px-3 text-xs font-semibold text-[#14285B] outline-none focus:border-[#0755D8] focus:bg-white"
+                >
+                  {franjasHorarias.map((slot) => {
+                    const clave = `${sedeId}|${fechaRecogida}|${slot.value}`;
+                    const ocupada = Boolean(slotsOcupadosPorClave[clave]);
+                    return (
+                      <option
+                        key={slot.value}
+                        value={slot.value}
+                        disabled={ocupada}
+                      >
+                        {slot.label}
+                        {ocupada ? " (Ya reservada)" : ""}
+                      </option>
+                    );
+                  })}
+                </select>
+              </div>
             </div>
 
             {errorForm && (

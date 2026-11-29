@@ -10,6 +10,8 @@ interface SedeApiItem {
   ciudad?: string | null;
   zona?: string | null;
   direccion?: string | null;
+  horaApertura?: string | null;
+  horaCierre?: string | null;
   latitud?: number | null;
   longitud?: number | null;
 }
@@ -65,6 +67,8 @@ function mapearMedicamentoYStock(raw: MedicamentoApiResponse): {
         ciudad: inv.sede.ciudad ?? "Medellín",
         zona: inv.sede.zona ?? "General",
         direccion: inv.sede.direccion ?? "",
+        horaApertura: inv.sede.horaApertura ?? null,
+        horaCierre: inv.sede.horaCierre ?? null,
         latitud: inv.sede.latitud ?? null,
         longitud: inv.sede.longitud ?? null,
         distanciaKm: inv.distanciaKm,

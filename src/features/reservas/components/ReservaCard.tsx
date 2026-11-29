@@ -27,17 +27,20 @@ type ReservaCardProps = {
   onCancelar: (reserva: Reserva) => void;
 };
 
-// Formatear fechas en español
-function formatearFecha(fecha: string): string {
+// Formatear fecha y hora en español para zona horaria de Colombia
+function formatearFechaHora(fecha: string): string {
   return new Intl.DateTimeFormat("es-CO", {
     day: "numeric",
     month: "short",
     year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
     timeZone: "America/Bogota",
   }).format(new Date(fecha));
 }
 
-// Calcular el tiempo restante de la reserva
+// Calcular el tiempo restante de la reserva hasta su fecha límite vigente
 function calcularTiempoRestante(
   fechaVencimiento: string,
   ahora: number
@@ -110,6 +113,10 @@ export default function ReservaCard({
   const vencePronto =
     esActiva &&
     fechaVencimiento - ahora <= 24 * 60 * 60 * 1000;
+
+  const recogidaFormateada = formatearFechaHora(reserva.fechaRetiro);
+  const limiteFormateado = formatearFechaHora(reserva.fechaVencimiento);
+  const tieneProrroga = Boolean(reserva.prorrogaSolicitada);
 
   return (
     <article
@@ -206,19 +213,39 @@ export default function ReservaCard({
                 <CalendarDays
                   size={15}
                   aria-hidden="true"
-                  className="mt-0.5 shrink-0 text-[#64748B]"
+                  className="mt-0.5 shrink-0 text-[#0755D8]"
                 />
 
                 <div>
                   <p className="text-[11px] text-[#64748B]">
-                    Fecha límite de retiro
+                    Recogida programada
                   </p>
 
                   <p className="text-xs font-semibold text-[#14285B]">
-                    {formatearFecha(reserva.fechaVencimiento)}
+                    {recogidaFormateada}
                   </p>
                 </div>
               </div>
+
+              {tieneProrroga && (
+                <div className="flex items-start gap-2">
+                  <CalendarDays
+                    size={15}
+                    aria-hidden="true"
+                    className="mt-0.5 shrink-0 text-[#0755D8]"
+                  />
+
+                  <div>
+                    <p className="text-[11px] text-[#64748B]">
+                      Fecha límite de retiro
+                    </p>
+
+                    <p className="text-xs font-semibold text-[#14285B]">
+                      {limiteFormateado}
+                    </p>
+                  </div>
+                </div>
+              )}
 
               <div
                 className={`flex items-center gap-1.5 text-xs font-semibold ${
@@ -232,7 +259,7 @@ export default function ReservaCard({
                 {tiempoRestante}
               </div>
 
-              {reserva.prorrogaSolicitada && (
+              {tieneProrroga && (
                 <p className="text-[11px] font-semibold text-[#0755D8]">
                   Prórroga de 24h aplicada
                 </p>
@@ -256,7 +283,7 @@ export default function ReservaCard({
 
                 {reserva.fechaEntrega && (
                   <p className="mt-1 text-xs text-[#64748B]">
-                    {formatearFecha(reserva.fechaEntrega)}
+                    {formatearFechaHora(reserva.fechaEntrega)}
                   </p>
                 )}
               </div>
@@ -279,7 +306,7 @@ export default function ReservaCard({
 
                 {reserva.fechaCancelacion && (
                   <p className="mt-1 text-xs text-[#64748B]">
-                    {formatearFecha(reserva.fechaCancelacion)}
+                    {formatearFechaHora(reserva.fechaCancelacion)}
                   </p>
                 )}
               </div>
@@ -301,7 +328,7 @@ export default function ReservaCard({
                 </p>
 
                 <p className="mt-1 text-xs text-[#64748B]">
-                  {formatearFecha(reserva.fechaVencimiento)}
+                  {limiteFormateado}
                 </p>
               </div>
             </div>

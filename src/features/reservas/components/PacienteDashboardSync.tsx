@@ -95,6 +95,8 @@ function formatearFechaCorta(fechaIso?: string): string {
     month: "short",
     hour: "numeric",
     minute: "2-digit",
+    hour12: true,
+    timeZone: "America/Bogota",
   }).format(fecha);
 }
 
@@ -594,6 +596,11 @@ export default function PacienteDashboardSync({
   const fechaRetiroTexto =
     formatearFechaCorta(reservaSeguimiento?.fechaRetiro) || "Por confirmar";
 
+  const limiteProrrogadoTexto =
+    reservaSeguimiento?.prorrogaSolicitada
+      ? formatearFechaCorta(reservaSeguimiento.fechaVencimiento)
+      : "";
+
   return (
     <div
       className="
@@ -758,6 +765,12 @@ export default function PacienteDashboardSync({
                         />
                         Retiro: {fechaRetiroTexto}
                       </p>
+
+                      {limiteProrrogadoTexto && (
+                        <p className="mt-0.5 text-[11px] font-semibold text-[#0755D8]">
+                          Límite prorrogado: {limiteProrrogadoTexto}
+                        </p>
+                      )}
                     </div>
                   </div>
 
