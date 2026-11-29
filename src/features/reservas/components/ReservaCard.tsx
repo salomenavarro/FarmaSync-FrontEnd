@@ -84,19 +84,21 @@ export default function ReservaCard({
     reserva.fechaVencimiento
   ).getTime();
 
+  const estadosVigentes = ["ACTIVA", "LISTA_PARA_RETIRO"];
+
   const estado =
-    reserva.estado === "ACTIVA" &&
+    estadosVigentes.includes(reserva.estado) &&
     fechaVencimiento <= ahora
       ? "VENCIDA"
       : reserva.estado;
 
-  const esActiva = estado === "ACTIVA";
+  const esActiva = estadosVigentes.includes(estado);
 
   // Permitir cancelar con mínimo una hora de anticipación al vencimiento del plazo
   const puedeCancelar =
     esActiva && fechaVencimiento - ahora >= 60 * 60 * 1000;
 
-  // Permitir prórroga de 24h si está activa, no ha vencido y no se ha usado antes
+  // Permitir prórroga de 24h si está activa o lista para retiro, no ha vencido y no se ha usado antes
   const puedeSolicitarProrroga =
     esActiva &&
     !reserva.prorrogaSolicitada &&
@@ -206,7 +208,7 @@ export default function ReservaCard({
 
           <ReservaStatusBadge estado={estado} />
 
-          {/* Reserva activa */}
+          {/* Reserva activa o lista para retiro */}
           {esActiva && (
             <>
               <div className="flex items-start gap-2">
