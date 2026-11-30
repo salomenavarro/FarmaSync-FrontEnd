@@ -1,5 +1,7 @@
-import { FeaturePlaceholder } from "@/components/layout/feature-placeholder";
+import NotificacionesView from "@/features/notificaciones/components/NotificacionesView";
 
-export default function NotificationsPage() {
-  return <FeaturePlaceholder title="Notificaciones" description="Las notificaciones se implementarán después de aprobar sus canales y SLA." />;
+export const dynamic = "force-dynamic";
+
+export default function NotificacionesPage() {
+  return <NotificacionesView />;
 }

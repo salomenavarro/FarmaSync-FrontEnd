@@ -1,5 +1,9 @@
-import { FeaturePlaceholder } from "@/components/layout/feature-placeholder";
+import CatalogoView from "@/features/catalogo/components/CatalogoView";
 
-export default function MedicinesPage() {
-  return <FeaturePlaceholder title="Medicamentos" description="La consulta de disponibilidad se implementará en el módulo de medicamentos." />;
+// ========================================
+// PÁGINA DE MEDICAMENTOS
+// ========================================
+
+export default function MedicamentosPage() {
+  return <CatalogoView />;
 }
