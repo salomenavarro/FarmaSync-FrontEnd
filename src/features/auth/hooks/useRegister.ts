@@ -10,16 +10,28 @@ export function useRegister() {
   const router = useRouter();
 
   return useMutation({
-    mutationFn: (data: RegisterFormValues) => registrar(data),
-    // No hay sesión que abrir (el backend no pone cookie en
-    // /auth/register), así que se manda al usuario a /login a
-    // autenticarse con lo que acaba de crear.
+    mutationFn: (data: RegisterFormValues) =>
+      registrar({
+        nombreCompleto: data.nombreCompleto,
+        numeroDocumento: data.numeroDocumento,
+        telefono: data.telefono,
+        correo: data.correo,
+        password: data.password,
+        recaptchaToken: data.recaptchaToken,
+      }),
+
+    // Después de crear la cuenta, se redirige al login.
     onSuccess: () => {
       router.push("/login");
     },
   });
 }
 
-export function getRegisterErrorMessage(error: unknown): string {
-  return getAuthErrorMessage(error, "No se pudo completar el registro. Intenta de nuevo.");
+export function getRegisterErrorMessage(
+  error: unknown,
+): string {
+  return getAuthErrorMessage(
+    error,
+    "No se pudo completar el registro. Intenta de nuevo.",
+  );
 }

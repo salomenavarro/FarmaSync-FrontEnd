@@ -1,88 +1,130 @@
 export default function AuthBackground() {
   return (
-    <>
-      {/* CÍRCULO SUPERIOR DERECHO */}
-      <div className="pointer-events-none absolute -right-10 top-8 h-36 w-36 rounded-full border-[5px] border-[#00A8A8]/30 sm:h-44 sm:w-44 md:h-52 md:w-52" />
+    <div
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 overflow-hidden"
+    >
+      {/* FONDO PRINCIPAL */}
 
-      {/* CÍRCULO IZQUIERDO */}
-      <div className="pointer-events-none absolute -left-12 top-[30%] h-32 w-32 rounded-full border-[5px] border-[#00A8A8]/25 sm:h-40 sm:w-40 md:h-48 md:w-48" />
+      <div className="absolute inset-0 bg-gradient-to-br from-white via-[#F8FBFF] to-[#EAF3FD]" />
 
-      {/* CÍRCULO INFERIOR DERECHO */}
-      <div className="pointer-events-none absolute -right-8 bottom-5 h-40 w-40 rounded-full border-[6px] border-[#00A8A8]/30 sm:h-48 sm:w-48 md:h-56 md:w-56" />
+      {/* HALOS SUAVES */}
 
-      {/* CÍRCULO PEQUEÑO */}
-      <div className="pointer-events-none absolute bottom-16 left-[28%] h-12 w-12 rounded-full border-2 border-[#00A8A8]/25 sm:h-16 sm:w-16" />
+      <div className="absolute -left-40 -top-40 h-[450px] w-[450px] rounded-full bg-[#C7E0FA]/40 blur-[100px]" />
 
-      {/* CRUZ SUPERIOR IZQUIERDA */}
-      <div className="pointer-events-none absolute left-[16%] top-[12%] text-5xl font-black text-[#00A8A8]/30 sm:text-6xl">
-        +
-      </div>
+      <div className="absolute -bottom-40 -right-40 h-[500px] w-[500px] rounded-full bg-[#BBD9FA]/40 blur-[110px]" />
 
-      {/* CRUZ SUPERIOR CENTRAL */}
-      <div className="pointer-events-none absolute left-[48%] top-[7%] text-6xl font-black text-[#00A8A8]/30 sm:text-7xl">
-        +
-      </div>
+      {/* ONDAS SUPERIORES */}
 
-      {/* CRUZ DERECHA */}
-      <div className="pointer-events-none absolute right-[17%] top-[28%] text-5xl font-black text-[#00A8A8]/30 sm:text-6xl">
-        +
-      </div>
+      <svg
+        className="absolute left-0 top-0 h-[100px] w-full sm:h-[150px]"
+        viewBox="0 0 1440 180"
+        preserveAspectRatio="none"
+        fill="none"
+      >
+        <path
+          d="M0 0H1440V45C1100 130 900 25 650 65C400 105 200 125 0 55V0Z"
+          fill="#E3EFFC"
+        />
 
-      {/* CRUZ IZQUIERDA CENTRAL */}
-      <div className="pointer-events-none absolute left-[14%] top-[55%] text-6xl font-black text-[#00A8A8]/30 sm:text-7xl">
-        +
-      </div>
+        <path
+          d="M0 0H1440V20C1150 90 950 10 680 40C400 75 200 90 0 30V0Z"
+          fill="#D2E6FA"
+          fillOpacity="0.7"
+        />
+      </svg>
 
-      {/* CRUZ INFERIOR DERECHA */}
-      <div className="pointer-events-none absolute right-[18%] bottom-[15%] text-5xl font-black text-[#00A8A8]/30 sm:text-6xl">
-        +
-      </div>
+      {/* ONDAS INFERIORES */}
 
-      {/* CRUZ INFERIOR IZQUIERDA */}
-      <div className="pointer-events-none absolute left-[5%] bottom-[8%] text-4xl font-black text-[#00A8A8]/25 sm:text-5xl">
-        +
-      </div>
+      <svg
+        className="absolute bottom-0 left-0 h-[130px] w-full sm:h-[200px]"
+        viewBox="0 0 1440 240"
+        preserveAspectRatio="none"
+        fill="none"
+      >
+        <path
+          d="M0 80C250 170 470 180 740 110C1000 40 1210 55 1440 110V240H0V80Z"
+          fill="#E3EFFC"
+        />
+
+        <path
+          d="M0 135C270 215 500 205 760 155C1040 100 1240 85 1440 145V240H0V135Z"
+          fill="#D0E5FA"
+        />
+
+        <path
+          d="M0 195C280 240 520 230 800 200C1070 165 1280 150 1440 190V240H0V195Z"
+          fill="#BCD9F6"
+          fillOpacity="0.55"
+        />
+      </svg>
+
+      {/* CÍRCULOS DECORATIVOS */}
+
+      <div className="absolute -left-24 top-[30%] h-56 w-56 rounded-full border-2 border-[#A7CCF5]/30" />
+
+      <div className="absolute -right-28 top-[18%] h-72 w-72 rounded-full border-2 border-[#A7CCF5]/30" />
+
+      {/* CRUCES MÉDICAS */}
+
+      <svg
+        className="absolute left-[8%] top-[23%] h-7 w-7 text-[#2496E8]/35 sm:h-9 sm:w-9"
+        viewBox="0 0 32 32"
+        fill="none"
+      >
+        <path
+          d="M12 3H20V12H29V20H20V29H12V20H3V12H12V3Z"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinejoin="round"
+        />
+      </svg>
+
+      <svg
+        className="absolute right-[7%] top-[40%] h-9 w-9 text-[#0755D8]/20 sm:h-11 sm:w-11"
+        viewBox="0 0 32 32"
+        fill="none"
+      >
+        <path
+          d="M12 3H20V12H29V20H20V29H12V20H3V12H12V3Z"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinejoin="round"
+        />
+      </svg>
+
+      <svg
+        className="absolute bottom-[20%] left-[15%] h-6 w-6 text-[#2496E8]/25"
+        viewBox="0 0 32 32"
+        fill="none"
+      >
+        <path
+          d="M12 3H20V12H29V20H20V29H12V20H3V12H12V3Z"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinejoin="round"
+        />
+      </svg>
 
       {/* PUNTOS DECORATIVOS */}
-      <div className="pointer-events-none absolute left-[8%] top-[18%] h-4 w-4 rounded-full bg-[#00A8A8]/35" />
-      <div className="pointer-events-none absolute left-[33%] top-[13%] h-3 w-3 rounded-full bg-[#00A8A8]/30" />
-      <div className="pointer-events-none absolute right-[27%] top-[8%] h-5 w-5 rounded-full bg-[#00A8A8]/30" />
-      <div className="pointer-events-none absolute right-[8%] top-[52%] h-4 w-4 rounded-full bg-[#00A8A8]/30" />
-      <div className="pointer-events-none absolute left-[20%] bottom-[25%] h-5 w-5 rounded-full bg-[#00A8A8]/25" />
-      <div className="pointer-events-none absolute right-[31%] bottom-[10%] h-4 w-4 rounded-full bg-[#00A8A8]/30" />
-      <div className="pointer-events-none absolute left-[39%] bottom-[8%] h-3 w-3 rounded-full bg-[#00A8A8]/30" />
 
-      {/* LÍNEAS DECORATIVAS */}
-      <div className="pointer-events-none absolute left-[23%] top-[20%] h-[2px] w-20 rotate-45 rounded-full bg-[#00A8A8]/25 sm:w-28" />
-      <div className="pointer-events-none absolute right-[25%] top-[18%] h-[2px] w-20 -rotate-45 rounded-full bg-[#00A8A8]/25 sm:w-28" />
-      <div className="pointer-events-none absolute left-[7%] bottom-[20%] h-[2px] w-20 -rotate-45 rounded-full bg-[#00A8A8]/25 sm:w-28" />
-      <div className="pointer-events-none absolute right-[8%] bottom-[30%] h-[2px] w-20 rotate-45 rounded-full bg-[#00A8A8]/25 sm:w-28" />
-      <div className="pointer-events-none absolute right-[38%] bottom-[7%] h-[2px] w-16 -rotate-45 rounded-full bg-[#00A8A8]/25 sm:w-24" />
-
-      {/* GRUPO DE PUNTOS IZQUIERDO */}
-      <div className="pointer-events-none absolute left-[10%] top-[35%] grid grid-cols-4 gap-2 opacity-50">
+      <div className="absolute left-[5%] top-[60%] hidden grid-cols-4 gap-2 opacity-40 lg:grid">
         {Array.from({ length: 12 }).map((_, index) => (
           <span
             key={index}
-            className="h-1.5 w-1.5 rounded-full bg-[#00A8A8]"
+            className="h-1.5 w-1.5 rounded-full bg-[#91BCEF]"
           />
         ))}
       </div>
 
-      {/* GRUPO DE PUNTOS DERECHO */}
-      <div className="pointer-events-none absolute right-[10%] bottom-[22%] grid grid-cols-4 gap-2 opacity-50">
+      <div className="absolute bottom-[25%] right-[5%] hidden grid-cols-4 gap-2 opacity-40 lg:grid">
         {Array.from({ length: 12 }).map((_, index) => (
           <span
             key={index}
-            className="h-1.5 w-1.5 rounded-full bg-[#00A8A8]"
+            className="h-1.5 w-1.5 rounded-full bg-[#91BCEF]"
           />
         ))}
       </div>
-
-      {/* HALOS */}
-      <div className="pointer-events-none absolute left-[15%] top-[15%] h-64 w-64 rounded-full bg-[#00A8A8]/10 blur-3xl" />
-
-      <div className="pointer-events-none absolute right-[15%] bottom-[15%] h-64 w-64 rounded-full bg-[#00A8A8]/10 blur-3xl" />
-    </>
+    </div>
   );
 }
