@@ -1,6 +1,7 @@
 // Estados que puede devolver el backend o manejar la vista de reservas.
 export type EstadoReserva =
   | "PENDIENTE"
+  | "LISTA_PARA_RETIRO"
   | "ENTREGADA"
   | "CANCELADA_USUARIO"
   | "EXPIRADA"
