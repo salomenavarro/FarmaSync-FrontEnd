@@ -123,7 +123,7 @@ export function generarFranjasHorarias(
   };
 
   const inicio = parseMin(horaApertura, 7 * 60);
-  const fin = parseMin(horaCierre, 19 * 60);
+  const fin = parseMin(horaCierre, 16 * 60 + 30);
   const slots: Array<{ value: string; label: string }> = [];
 
   for (let mins = inicio; mins <= fin; mins += intervaloMinutos) {

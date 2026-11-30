@@ -98,7 +98,7 @@ export default function ReservaCard({
   const puedeCancelar =
     esActiva && fechaVencimiento - ahora >= 60 * 60 * 1000;
 
-  // Permitir prórroga de 24h si está activa o lista para retiro, no ha vencido y no se ha usado antes
+  // Permitir prórroga al siguiente día hábil si está activa o lista para retiro, no ha vencido y no se ha usado antes
   const puedeSolicitarProrroga =
     esActiva &&
     !reserva.prorrogaSolicitada &&
@@ -220,34 +220,16 @@ export default function ReservaCard({
 
                 <div>
                   <p className="text-[11px] text-[#64748B]">
-                    Recogida programada
+                    {tieneProrroga
+                      ? "Recogida reprogramada (prórroga)"
+                      : "Recogida programada"}
                   </p>
 
                   <p className="text-xs font-semibold text-[#14285B]">
-                    {recogidaFormateada}
+                    {tieneProrroga ? limiteFormateado : recogidaFormateada}
                   </p>
                 </div>
               </div>
-
-              {tieneProrroga && (
-                <div className="flex items-start gap-2">
-                  <CalendarDays
-                    size={15}
-                    aria-hidden="true"
-                    className="mt-0.5 shrink-0 text-[#0755D8]"
-                  />
-
-                  <div>
-                    <p className="text-[11px] text-[#64748B]">
-                      Fecha límite de retiro
-                    </p>
-
-                    <p className="text-xs font-semibold text-[#14285B]">
-                      {limiteFormateado}
-                    </p>
-                  </div>
-                </div>
-              )}
 
               <div
                 className={`flex items-center gap-1.5 text-xs font-semibold ${
@@ -263,7 +245,7 @@ export default function ReservaCard({
 
               {tieneProrroga && (
                 <p className="text-[11px] font-semibold text-[#0755D8]">
-                  Prórroga de 24h aplicada
+                  Prórroga aplicada (siguiente día hábil)
                 </p>
               )}
             </>
@@ -353,7 +335,7 @@ export default function ReservaCard({
             </button>
           )}
 
-          {/* Solicitar prórroga (24h, máximo 1 vez) */}
+          {/* Solicitar prórroga para el siguiente día hábil (máximo 1 vez) */}
           {esActiva && onSolicitarProrroga && (
             <button
               type="button"
@@ -361,15 +343,15 @@ export default function ReservaCard({
               onClick={() => onSolicitarProrroga(reserva)}
               title={
                 reserva.prorrogaSolicitada
-                  ? "Ya utilizaste la prórroga única de 24 horas"
-                  : "Extender plazo de retiro por 24 horas"
+                  ? "Ya utilizaste la prórroga única para esta reserva"
+                  : "Reprogramar para el siguiente día hábil"
               }
               className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-[#C7DAF7] bg-[#F5F9FF] px-3.5 py-2.5 text-xs font-semibold text-[#0755D8] transition-colors hover:bg-[#E8F1FF] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0755D8] disabled:cursor-not-allowed disabled:opacity-50"
             >
               <CalendarPlus size={16} aria-hidden="true" />
 
               {solicitandoProrroga
-                ? "Solicitando..."
+                ? "Consultando..."
                 : reserva.prorrogaSolicitada
                   ? "Prórroga usada"
                   : "Solicitar prórroga"}

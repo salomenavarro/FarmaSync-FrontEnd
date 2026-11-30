@@ -5,6 +5,20 @@ import type {
   Reserva,
 } from "../types";
 
+export interface FranjaProrroga {
+  value: string;
+  label: string;
+  disponible: boolean;
+}
+
+export interface DisponibilidadProrrogaResponse {
+  fechaSiguienteIso: string;
+  fechaSiguienteTexto: string;
+  sedeNombre: string;
+  franjas: FranjaProrroga[];
+  hayDisponibilidad: boolean;
+}
+
 // Estructura flexible para mapear la respuesta de GET /reservations/mias,
 // POST /reservations, PATCH /reservations/:id/prorroga y :id/cancelar.
 interface ReservaApiResponse {
@@ -129,7 +143,7 @@ export function mapearReservaDesdeApi(raw: ReservaApiResponse): Reserva {
       ciudad: raw.sede?.ciudad ?? "Medellín",
       zona: raw.sede?.zona,
       horario:
-        raw.sede?.horario ?? "Lunes a sábado, 8:00 a. m. - 6:00 p. m.",
+        raw.sede?.horario ?? "Lunes a viernes, 7:00 a. m. - 4:30 p. m.",
     },
     beneficiario: {
       id: esDependiente
@@ -156,8 +170,6 @@ export function mapearReservaDesdeApi(raw: ReservaApiResponse): Reserva {
   };
 }
 
-// Capa HTTP del Módulo 3: consulta reservas del usuario, crea reservas con
-// descuento atómico y gestiona prórrogas (24h) o cancelaciones con liberación.
 export const reservasService = {
   async listarMisReservas(): Promise<Reserva[]> {
     const response = await apiClient.get<
@@ -181,9 +193,22 @@ export const reservasService = {
     return mapearReservaDesdeApi(response.data);
   },
 
-  async solicitarProrroga(reservaId: number): Promise<Reserva> {
+  async obtenerDisponibilidadProrroga(
+    reservaId: number
+  ): Promise<DisponibilidadProrrogaResponse> {
+    const response = await apiClient.get<DisponibilidadProrrogaResponse>(
+      `/reservations/${reservaId}/prorroga/disponibilidad`
+    );
+    return response.data;
+  },
+
+  async solicitarProrroga(
+    reservaId: number,
+    horaRecogida: string
+  ): Promise<Reserva> {
     const response = await apiClient.patch<ReservaApiResponse>(
-      `/reservations/${reservaId}/prorroga`
+      `/reservations/${reservaId}/prorroga`,
+      { horaRecogida }
     );
     return mapearReservaDesdeApi(response.data);
   },
