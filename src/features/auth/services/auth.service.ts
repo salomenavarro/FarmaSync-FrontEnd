@@ -1,22 +1,22 @@
 import { apiClient } from "@/lib/http/axios";
+
 import { LoginFormValues } from "../schemas/login.schema";
 import { RegisterFormValues } from "../schemas/register.schema";
+import { ForgotPasswordFormValues } from "../schemas/forgot-password.schema";
+import { ResetPasswordFormValues } from "../schemas/reset-password.schema";
+
 import { AuthenticatedUser } from "../types/user";
 
 interface LoginResponse {
   usuario: AuthenticatedUser;
 }
 
-// Datos de registro que recibe el backend.
 // La confirmación de contraseña solo se valida en el frontend.
 type RegisterPayload = Omit<RegisterFormValues, "confirmPassword">;
 
 // =========================================================
 // INICIO DE SESIÓN
 // =========================================================
-
-// La cookie httpOnly la establece el backend.
-// El servicio no almacena manualmente la sesión.
 
 export async function login(
   data: LoginFormValues,
@@ -32,9 +32,6 @@ export async function login(
 // =========================================================
 // REGISTRO
 // =========================================================
-
-// El registro no inicia sesión automáticamente.
-// Solo confirma que el usuario quedó creado.
 
 export async function registrar(
   data: RegisterPayload,
@@ -70,4 +67,39 @@ export async function loginWithGoogle(
   );
 
   return response.data.usuario;
+}
+
+// =========================================================
+// RECUPERACIÓN DE CONTRASEÑA
+// =========================================================
+
+export async function solicitarRecuperacion(
+  data: ForgotPasswordFormValues,
+): Promise<{ message: string }> {
+  const response = await apiClient.post<{ message: string }>(
+    "/auth/recover-password",
+    {
+      numeroDocumento: data.numeroDocumento,
+    },
+  );
+
+  return response.data;
+}
+
+// =========================================================
+// RESTABLECIMIENTO DE CONTRASEÑA
+// =========================================================
+
+export async function restablecerPassword(
+  data: Omit<ResetPasswordFormValues, "confirmPassword">,
+): Promise<{ message: string }> {
+  const response = await apiClient.post<{ message: string }>(
+    "/auth/reset-password",
+    {
+      token: data.token,
+      nuevaPassword: data.password,
+    },
+  );
+
+  return response.data;
 }
