@@ -346,7 +346,7 @@ export default function ComoFunciona() {
       <section
         id="como_funciona"
         aria-labelledby="como-funciona-title"
-        className="relative isolate overflow-hidden bg-gradient-to-b from-[#EAF4FF] via-[#F5F9FF] to-white px-5 pb-28 pt-16 sm:px-8 sm:pb-32 sm:pt-20 lg:px-12 lg:pb-36 lg:pt-24"
+        className="landing-section-min-height relative isolate overflow-hidden bg-gradient-to-b from-[#EAF4FF] via-[#F5F9FF] to-white px-5 pb-28 pt-16 sm:px-8 sm:pb-32 sm:pt-20 lg:px-12 lg:pb-36 lg:pt-24"
       >
         <style>{`@keyframes fs-step-progress{from{transform:scaleX(0)}to{transform:scaleX(1)}}`}</style>
 

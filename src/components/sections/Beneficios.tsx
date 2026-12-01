@@ -109,7 +109,7 @@ export default function Beneficios() {
       <section
         id="beneficios"
         aria-labelledby="beneficios-title"
-        className="relative isolate overflow-hidden bg-[#F5FAFF] px-5 pb-16 pt-14 sm:px-8 sm:pb-20 sm:pt-16 lg:px-12 lg:pb-26 lg:pt-21"
+        className="landing-section-min-height relative isolate overflow-hidden bg-[#F5FAFF] px-5 pb-16 pt-14 sm:px-8 sm:pb-20 sm:pt-16 lg:px-12 lg:pb-26 lg:pt-21"
       >
         {/* =====================================================
             FONDO DECORATIVO

@@ -69,6 +69,16 @@ body {
   font-family: Arial, Helvetica, sans-serif;
 }
 
+.landing-section-min-height {
+  min-height: 100dvh;
+}
+
+@media (min-width: 64rem) {
+  .landing-section-min-height {
+    min-height: min(680px, 100svh);
+  }
+}
+
 /* =========================================================
    CLASES DE DEGRADADOS
    ========================================================= */

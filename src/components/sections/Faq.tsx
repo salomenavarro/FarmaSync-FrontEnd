@@ -192,7 +192,7 @@ export default function Faq() {
       <section
         id="faq"
         aria-labelledby="faq-title"
-        className="relative isolate overflow-hidden bg-gradient-to-b from-[#F5F9FF] to-[#EAF4FF] px-5 pb-28 pt-16 sm:px-8 sm:pb-32 sm:pt-20 lg:px-12 lg:pb-36 lg:pt-24"
+        className="landing-section-min-height relative isolate overflow-hidden bg-gradient-to-b from-[#F5F9FF] to-[#EAF4FF] px-5 pb-28 pt-16 sm:px-8 sm:pb-32 sm:pt-20 lg:px-12 lg:pb-36 lg:pt-24"
       >
         <div
           aria-hidden="true"

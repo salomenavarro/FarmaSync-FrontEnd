@@ -75,7 +75,7 @@ export default function Hero() {
     <section
       id="hero"
       aria-labelledby="hero-title"
-      className="relative isolate overflow-hidden bg-gradient-to-br from-[#DCEEFF] via-[#EAF4FF] to-[#C4DCFF]"
+      className="landing-section-min-height relative isolate overflow-hidden bg-gradient-to-br from-[#DCEEFF] via-[#EAF4FF] to-[#C4DCFF]"
     >
       {/* =====================================
           FONDO DECORATIVO (luces + ondas)

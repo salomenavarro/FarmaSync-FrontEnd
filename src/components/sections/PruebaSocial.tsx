@@ -146,7 +146,7 @@ export default function PruebaSocial() {
       <section
         id="prueba_social"
         aria-labelledby="voces-title"
-        className="relative isolate overflow-hidden bg-white px-5 py-16 sm:px-8 sm:py-20 lg:px-12 lg:py-24"
+        className="landing-section-min-height relative isolate overflow-hidden bg-white px-5 py-16 sm:px-8 sm:py-20 lg:px-12 lg:py-24"
       >
         <div
           aria-hidden="true"

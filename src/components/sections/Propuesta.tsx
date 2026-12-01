@@ -91,7 +91,7 @@ export default function Propuesta() {
       <section
         id="propuesta"
         aria-labelledby="propuesta-title"
-        className="relative isolate overflow-hidden bg-white px-5 pb-20 pt-16 sm:px-8 sm:pt-20 lg:px-12 lg:pb-24 lg:pt-20"
+        className="landing-section-min-height relative isolate overflow-hidden bg-white px-5 pb-20 pt-16 sm:px-8 sm:pt-20 lg:px-12 lg:pb-24 lg:pt-20"
       >
         {/* =====================================
             FONDO DECORATIVO
