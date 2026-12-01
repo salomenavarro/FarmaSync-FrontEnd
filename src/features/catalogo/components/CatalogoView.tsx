@@ -32,7 +32,9 @@ import AlertaReabastecimiento from "./AlertaReabastecimiento";
 import MapaSedes from "./MapaSedes";
 import MisMedicamentosContent from "@/features/mis-medicamentos/components/MisMedicamentosContent";
 
-import BannerWaves from "@/components/layout/BannerWaves";
+import BannerWaves, {
+  PAGE_BANNER_CLASS_NAME,
+} from "@/components/layout/BannerWaves";
 import CrearReservaModal from "./CrearReservaModal";
 
 // ========================================
@@ -283,49 +285,48 @@ function CatalogoContent() {
   }
 
   return (
-    <div className="min-h-full bg-[#F5F9FF] p-4 md:p-6">
-      <div className="mx-auto max-w-[1450px] space-y-5">
+    <div className="mx-auto min-h-full w-full max-w-[1800px] bg-[#F5F9FF] p-3">
+      <div className="mx-auto w-full max-w-[1800px] space-y-3">
 
         {/* ========================================
             ENCABEZADO PRINCIPAL
         ======================================== */}
 
         <header
-          className="
-            relative isolate overflow-hidden
-            rounded-[24px]
-            bg-gradient-to-r
-            from-[#0B1F5C]
-            via-[#0755D8]
-            to-[#0876E9]
-            p-5 text-white md:p-7
-          "
+          className={PAGE_BANNER_CLASS_NAME}
         >
           <BannerWaves />
 
-          <div className="relative z-10 flex items-center gap-4">
-            <div
-              className="
-                flex h-12 w-12 shrink-0 items-center
-                justify-center rounded-[15px]
-                bg-white/15
-              "
-            >
-              <Pill size={25} />
-            </div>
+          <div className="relative z-10 flex w-full items-center justify-between gap-6">
+            <div className="min-w-0">
+              <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1.5">
+                <Pill size={15} aria-hidden="true" />
 
-            <div>
-              <p className="text-[11px] font-semibold text-blue-100">
-                FarmaSync · Catálogo de medicamentos
-              </p>
+                <span className="text-xs font-semibold">
+                  FarmaSync · Catálogo de medicamentos
+                </span>
+              </div>
 
-              <h1 className="mt-1 text-xl font-extrabold md:text-2xl">
+              <h1 className="text-[26px] font-extrabold tracking-tight sm:text-[30px]">
                 Buscar medicamentos
               </h1>
 
-              <p className="mt-1 text-[12px] text-blue-100">
+              <p className="mt-2 max-w-xl text-[13px] leading-relaxed text-[#E1EDFF] sm:text-sm">
                 Consulta medicamentos y disponibilidad por sede.
               </p>
+            </div>
+
+            <div
+              aria-hidden="true"
+              className="relative mr-5 hidden h-28 w-28 shrink-0 items-center justify-center rounded-full border border-white/20 bg-white/10 lg:flex"
+            >
+              <div className="absolute inset-2 rounded-full border border-white/15" />
+
+              <Pill
+                size={52}
+                strokeWidth={1.5}
+                className="text-white"
+              />
             </div>
           </div>
         </header>
