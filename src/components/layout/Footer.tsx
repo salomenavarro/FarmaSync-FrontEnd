@@ -1,4 +1,4 @@
-
+import Link from "next/link";
 import Image from "next/image";
 
 import {
@@ -35,26 +35,29 @@ const SOCIAL_LINKS = [
 const SUPPORT_LINKS = [
   {
     label: "Preguntas Frecuentes (FAQ)",
-    href: "#faq",
+    href: "/#faq",
+    external: false,
   },
   {
     label: "Reportar un Problema",
-    href: "#",
+    href: "/reportar-problema",
+    external: false,
   },
   {
     label: "Contacto de Soporte",
-    href: "#",
+    href: "mailto:farmasync.soporte@gmail.com?subject=Contacto%20de%20Soporte%20-%20FarmaSync",
+    external: true,
   },
 ];
 
 const LEGAL_LINKS = [
   {
     label: "Términos y Condiciones",
-    href: "#",
+    href: "/terminos-y-condiciones",
   },
   {
     label: "Política de Privacidad",
-    href: "#",
+    href: "/politica-de-privacidad",
   },
 ];
 
@@ -83,7 +86,7 @@ export default function Footer() {
     >
       {/* =================================================
           FONDO DECORATIVO
-          Ondas suaves inspiradas en el Hero
+          Olas invertidas (arriba y abajo intercambiadas)
           ================================================= */}
 
       <div
@@ -113,31 +116,11 @@ export default function Footer() {
           "
         />
 
-        {/* Onda superior */}
-
-        <svg
-          className="absolute left-0 top-0 h-32 w-full opacity-50"
-          viewBox="0 0 1440 160"
-          preserveAspectRatio="none"
-          fill="none"
-          xmlns="http://www.w3.org/2000/svg"
-        >
-          <path
-            d="M0 70C220 150 390 10 650 55C900 100 1110 135 1440 15V0H0V70Z"
-            fill="#C7E2FF"
-          />
-
-          <path
-            d="M0 105C270 35 430 110 690 90C1000 65 1190 15 1440 55V0H0V105Z"
-            fill="#D8EAFF"
-          />
-        </svg>
-
-        {/* Onda inferior */}
+        {/* Onda superior (antes inferior) */}
 
         <svg
           className="
-            absolute bottom-0 left-0
+            absolute left-0 top-0
             h-36 w-full
           "
           viewBox="0 0 1440 180"
@@ -146,15 +129,35 @@ export default function Footer() {
           xmlns="http://www.w3.org/2000/svg"
         >
           <path
-            d="M0 55C250 130 420 145 690 110C960 75 1170 25 1440 65V180H0V55Z"
+            d="M0 125C250 50 420 35 690 70C960 105 1170 155 1440 115V0H0V125Z"
             fill="#D1E7FF"
             fillOpacity="0.65"
           />
 
           <path
-            d="M0 115C270 155 470 175 760 135C1040 95 1240 65 1440 105V180H0V115Z"
+            d="M0 65C270 25 470 5 760 45C1040 85 1240 115 1440 75V0H0V65Z"
             fill="#F2F8FF"
             fillOpacity="0.8"
+          />
+        </svg>
+
+        {/* Onda inferior (antes superior) */}
+
+        <svg
+          className="absolute bottom-0 left-0 h-32 w-full opacity-50"
+          viewBox="0 0 1440 160"
+          preserveAspectRatio="none"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <path
+            d="M0 90C220 10 390 150 650 105C900 60 1110 25 1440 145V160H0V90Z"
+            fill="#C7E2FF"
+          />
+
+          <path
+            d="M0 55C270 125 430 50 690 70C1000 95 1190 145 1440 105V160H0V55Z"
+            fill="#D8EAFF"
           />
         </svg>
       </div>
@@ -308,12 +311,15 @@ export default function Footer() {
           <ul className="space-y-4">
             {SUPPORT_LINKS.map((item) => (
               <li key={item.label}>
-                <a
-                  href={item.href}
-                  className={linkStyle}
-                >
-                  {item.label}
-                </a>
+                {item.external ? (
+                  <a href={item.href} className={linkStyle}>
+                    {item.label}
+                  </a>
+                ) : (
+                  <Link href={item.href} className={linkStyle}>
+                    {item.label}
+                  </Link>
+                )}
               </li>
             ))}
           </ul>
@@ -345,12 +351,9 @@ export default function Footer() {
           <ul className="space-y-4">
             {LEGAL_LINKS.map((item) => (
               <li key={item.label}>
-                <a
-                  href={item.href}
-                  className={linkStyle}
-                >
+                <Link href={item.href} className={linkStyle}>
                   {item.label}
-                </a>
+                </Link>
               </li>
             ))}
           </ul>
