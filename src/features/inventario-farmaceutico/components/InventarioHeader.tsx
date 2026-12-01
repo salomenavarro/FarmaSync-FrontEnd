@@ -1,12 +1,14 @@
 import { Boxes, Package, ScanBarcode } from "lucide-react";
 
-import BannerWaves from "@/components/layout/BannerWaves";
+import BannerWaves, {
+  PAGE_BANNER_CLASS_NAME,
+} from "@/components/layout/BannerWaves";
 
 export default function InventarioHeader() {
   return (
     <section
       aria-labelledby="inventario-titulo"
-      className="relative isolate flex min-h-[150px] shrink-0 items-center overflow-hidden rounded-[24px] bg-gradient-to-r from-[#0B1F5C] via-[#0755D8] to-[#0876E9] px-5 py-5 text-white shadow-[0_10px_25px_rgba(5,91,210,0.18)] sm:px-8 lg:min-h-[166px]"
+      className={PAGE_BANNER_CLASS_NAME}
     >
       <BannerWaves />
 
@@ -19,7 +21,7 @@ export default function InventarioHeader() {
 
         <h1
           id="inventario-titulo"
-          className="text-2xl font-extrabold tracking-tight sm:text-3xl lg:text-[32px]"
+          className="text-[26px] font-extrabold tracking-tight sm:text-[30px]"
         >
           Inventario de medicamentos
         </h1>

@@ -1,17 +1,12 @@
 import { ClipboardList, PackageCheck } from "lucide-react";
-import BannerWaves from "@/components/layout/BannerWaves";
+import BannerWaves, {
+  PAGE_BANNER_CLASS_NAME,
+} from "@/components/layout/BannerWaves";
 
 export default function SolicitudesHeader() {
   return (
     <header
-      className="
-        relative isolate flex min-h-[150px] shrink-0
-        items-center overflow-hidden rounded-[24px]
-        bg-gradient-to-r from-[#0B1F5C] via-[#0755D8]
-        to-[#0876E9] px-5 py-5 text-white
-        shadow-[0_10px_25px_rgba(5,91,210,0.18)]
-        sm:px-8 lg:min-h-[166px]
-      "
+      className={PAGE_BANNER_CLASS_NAME}
     >
       {/* Decoración compartida */}
       <BannerWaves />
@@ -36,8 +31,8 @@ export default function SolicitudesHeader() {
 
         <h1
           className="
-            text-2xl font-bold tracking-tight
-            sm:text-3xl lg:text-[32px]
+            text-[26px] font-extrabold tracking-tight
+            sm:text-[30px]
           "
         >
           Solicitudes de medicamentos

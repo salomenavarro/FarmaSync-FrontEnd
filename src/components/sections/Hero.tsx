@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 import { Inter } from "next/font/google";
 
 /* =========================================
@@ -179,12 +180,12 @@ export default function Hero() {
               </a>
 
               {/* Botón secundario */}
-              <a
-                href="#buscar_farmacia"
+              <Link
+                href="/login"
                 className="inline-flex min-h-[52px] w-full items-center justify-center rounded-full border-2 border-[#2465D8] bg-white/85 px-6 py-3 text-[0.9375rem] font-bold text-[#1746B3] transition-colors duration-300 hover:bg-[#E5F1FF] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1746B3] sm:w-auto sm:text-[1.0625rem]"
               >
                 Buscar farmacia
-              </a>
+              </Link>
             </div>
 
             {/* Chips de beneficios */}

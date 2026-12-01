@@ -137,15 +137,16 @@ export default function InventarioIngresoForm({
   return (
     <form
       onSubmit={(e) => void manejarSubmit(e)}
-      className="rounded-2xl border border-[#DCE9F8] bg-white p-4 shadow-[0_3px_12px_rgba(20,40,91,0.04)] sm:p-5"
+      className="@container rounded-2xl border border-[#DCE9F8] bg-white p-4 shadow-[0_3px_12px_rgba(20,40,91,0.04)] sm:p-5"
     >
       <div className="mb-4 flex items-center gap-2.5">
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#E8F1FF] text-[#0755D8]">
           <Barcode size={20} aria-hidden="true" />
         </div>
-        <div>
+        <div className="min-w-0">
           <h2 className="text-sm font-bold text-[#14285B] sm:text-base">
-            Ingreso de lote por código EAN-13
+            Ingreso de lote por código{" "}
+            <span className="whitespace-nowrap">EAN-13</span>
           </h2>
           <p className="text-xs text-[#64748B]">
             Escanea o escribe el código de barras y la cantidad recibida en la
@@ -178,8 +179,8 @@ export default function InventarioIngresoForm({
         </div>
       )}
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_160px_auto] sm:items-end">
-        <div>
+      <div className="grid grid-cols-1 gap-3 @md:grid-cols-2 @md:items-end">
+        <div className="min-w-0">
           <label
             htmlFor="codigo-ean-13"
             className="block text-xs font-semibold text-[#14285B]"
@@ -198,7 +199,7 @@ export default function InventarioIngresoForm({
           />
         </div>
 
-        <div>
+        <div className="min-w-0">
           <label
             htmlFor="cantidad-ingreso-ean"
             className="block text-xs font-semibold text-[#14285B]"
@@ -220,7 +221,7 @@ export default function InventarioIngresoForm({
         <Button
           type="submit"
           disabled={enviando || bloqueadoPorSede}
-          className="h-11 gap-2 rounded-xl bg-[#0755D8] px-5 text-xs font-semibold text-white hover:bg-[#0647B5] disabled:cursor-not-allowed disabled:opacity-50"
+          className="h-11 gap-2 rounded-xl bg-[#0755D8] px-5 text-xs font-semibold text-white hover:bg-[#0647B5] disabled:cursor-not-allowed disabled:opacity-50 @md:col-span-2"
         >
           <PackagePlus size={17} aria-hidden="true" />
           {enviando ? "Registrando..." : "Registrar ingreso"}

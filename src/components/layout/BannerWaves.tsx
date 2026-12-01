@@ -1,3 +1,6 @@
+export const PAGE_BANNER_CLASS_NAME =
+  "relative isolate flex h-[260px] shrink-0 items-center overflow-hidden rounded-[24px] bg-gradient-to-r from-[#0B1F5C] via-[#0755D8] to-[#0876E9] px-5 py-4 text-white shadow-[0_10px_25px_rgba(5,91,210,0.18)] sm:px-8 lg:h-[186px]";
+
 export default function BannerWaves() {
   return (
     <svg
