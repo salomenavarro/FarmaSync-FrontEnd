@@ -22,7 +22,9 @@ import {
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
-import BannerWaves from "@/components/layout/BannerWaves";
+import BannerWaves, {
+  PAGE_BANNER_CLASS_NAME,
+} from "@/components/layout/BannerWaves";
 import { apiClient } from "@/lib/api";
 import { catalogoService } from "@/features/catalogo/services/catalogo.service";
 import type { Medicamento, SedeFarmacia } from "@/features/catalogo/types";
@@ -604,7 +606,7 @@ export default function PacienteDashboardSync({
   return (
     <div
       className="
-        flex min-h-full flex-col gap-3
+        mx-auto flex min-h-full w-full max-w-[1800px] flex-col gap-3
         bg-[#F5F9FF] p-3
         lg:h-full lg:min-h-0 lg:overflow-y-auto
         2xl:justify-between
@@ -613,18 +615,7 @@ export default function PacienteDashboardSync({
       {/* BANNER DE BIENVENIDA */}
       <section
         aria-labelledby="bienvenida"
-        className="
-          relative isolate flex min-h-[150px]
-          shrink-0 items-center overflow-hidden
-          rounded-[24px]
-          bg-gradient-to-r
-          from-[#0B1F5C]
-          via-[#0755D8]
-          to-[#0876E9]
-          px-5 py-4 text-white
-          shadow-[0_10px_25px_rgba(5,91,210,0.18)]
-          sm:px-8 lg:min-h-[186px]
-        "
+        className={PAGE_BANNER_CLASS_NAME}
       >
         <BannerWaves />
 
@@ -649,20 +640,6 @@ export default function PacienteDashboardSync({
             realiza el seguimiento de tus retiros.
           </p>
 
-          <Link
-            href="/medicamentos"
-            className={`
-              mt-3 inline-flex items-center gap-2
-              rounded-full bg-white px-4 py-2
-              text-xs font-extrabold text-[#0755D8]
-              shadow-[0_6px_16px_rgba(0,35,130,0.16)]
-              transition hover:bg-[#EAF7FF]
-              ${FOCO}
-            `}
-          >
-            Buscar medicamentos
-            <ArrowRight size={16} aria-hidden="true" />
-          </Link>
         </div>
       </section>
 
