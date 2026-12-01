@@ -608,8 +608,7 @@ export default function PacienteDashboardSync({
       className="
         mx-auto flex min-h-full w-full max-w-[1800px] flex-col gap-3
         bg-[#F5F9FF] p-3
-        lg:h-full lg:min-h-0 lg:overflow-y-auto
-        2xl:justify-between
+        lg:h-dvh lg:min-h-0 lg:overflow-y-auto
       "
     >
       {/* BANNER DE BIENVENIDA */}
@@ -690,8 +689,8 @@ export default function PacienteDashboardSync({
       </ul>
 
       {/* CONTENIDO PRINCIPAL */}
-      <div className="grid gap-3 xl:grid-cols-[minmax(0,1fr)_320px]">
-        <div className="flex min-w-0 flex-col gap-3">
+      <div className="grid gap-3 xl:min-h-0 xl:flex-1 xl:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="flex min-w-0 flex-col gap-3 xl:min-h-0">
           {/* RESERVA EN SEGUIMIENTO */}
           <Panel
             icono={Pill}
@@ -879,7 +878,7 @@ export default function PacienteDashboardSync({
             )}
           </Panel>
 
-          <div className="grid gap-3 lg:grid-cols-[minmax(0,0.78fr)_minmax(0,1.22fr)]">
+          <div className="grid gap-3 xl:min-h-0 xl:flex-1 lg:grid-cols-[minmax(0,0.78fr)_minmax(0,1.22fr)]">
             {/* FAVORITOS */}
             <Panel
               icono={Heart}
@@ -1015,7 +1014,7 @@ export default function PacienteDashboardSync({
         </div>
 
         {/* COLUMNA LATERAL */}
-        <div className="flex min-w-0 flex-col gap-3">
+        <div className="flex min-w-0 flex-col gap-3 xl:min-h-0">
           <Panel
             icono={Bell}
             titulo="Notificaciones recientes"
