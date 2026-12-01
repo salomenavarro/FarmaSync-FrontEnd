@@ -360,7 +360,7 @@ export default function ComoFunciona() {
           <Waves />
         </div>
 
-        <div className="mx-auto w-full max-w-[1280px]">
+        <div className="mx-auto w-full max-w-[1280px] lg:-translate-y-3">
           {/* Encabezado */}
           <div className="max-w-[640px]">
             <p className="flex items-center gap-3 text-xs font-bold uppercase tracking-[0.04em] text-[#0646DC] sm:text-[0.8125rem]">
@@ -395,10 +395,13 @@ export default function ComoFunciona() {
             onPointerLeave={() => setHovered(false)}
           >
             {/* Teléfono (ilustrativo) */}
-            <div className="relative mx-auto w-full max-w-[280px]" aria-hidden="true">
+            <div
+              className="relative mx-auto w-full max-w-[280px] lg:origin-top lg:scale-x-[1.1] lg:scale-y-[1.05]"
+              aria-hidden="true"
+            >
               <MedicalCross
                 variant="outline"
-                className="-right-8 -top-6 hidden h-9 w-9 sm:block"
+                className="-right-8 -top-1 hidden h-9 w-9 sm:block"
               />
               <MedicalCross
                 variant="solid"
@@ -435,7 +438,7 @@ export default function ComoFunciona() {
             </div>
 
             {/* Pasos */}
-            <ol className="flex flex-col gap-1.5">
+            <ol className="flex flex-col gap-1.5 lg:-translate-y-2 lg:scale-[1.14]">
               {STEPS.map((step, index) => {
                 const Icon = step.icon;
                 const isActive = index === active;
