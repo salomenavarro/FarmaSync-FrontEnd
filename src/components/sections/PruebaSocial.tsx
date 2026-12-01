@@ -94,6 +94,28 @@ function MedicalCross({
   );
 }
 
+function Waves() {
+  return (
+    <svg
+      viewBox="0 0 1440 160"
+      preserveAspectRatio="none"
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-x-0 bottom-0 h-[105px] w-full sm:h-[125px]"
+    >
+      <path
+        d="M0 65C240 15 460 30 720 72C980 114 1210 88 1440 38V160H0Z"
+        fill="#A9D3FF"
+        fillOpacity="0.65"
+      />
+      <path
+        d="M0 105C270 65 490 88 750 114C1010 140 1230 115 1440 78V160H0Z"
+        fill="#69AEF5"
+        fillOpacity="0.45"
+      />
+    </svg>
+  );
+}
+
 function initials(name: string) {
   return name
     .split(" ")
@@ -150,13 +172,14 @@ export default function PruebaSocial() {
       >
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 -z-10 overflow-hidden"
+          className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
         >
           <div className="absolute -left-40 -top-32 h-[360px] w-[460px] rounded-full bg-[#DCEBFF]/70 blur-3xl" />
           <div className="absolute -right-32 bottom-10 h-[320px] w-[320px] rounded-full bg-[#BFE0FF]/50 blur-3xl" />
+          <Waves />
         </div>
 
-        <div className="mx-auto w-full max-w-[1280px]">
+        <div className="relative z-10 mx-auto w-full max-w-[1280px]">
           <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:gap-10">
             {/* Izquierda: título + selector */}
             <div>

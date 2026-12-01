@@ -17,7 +17,6 @@ export default function TerminosYCondicionesPage() {
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 -z-10 overflow-hidden"
       >
-        {/* Halos difuminados */}
         <div className="absolute -left-32 -top-24 h-72 w-72 rounded-full bg-[#6CB7FF]/25 blur-[110px] sm:h-96 sm:w-96" />
         <div className="absolute -right-24 top-48 h-80 w-80 rounded-full bg-[#08BDF2]/20 blur-[120px] sm:h-[28rem] sm:w-[28rem]" />
         <div className="absolute -bottom-24 left-1/4 h-72 w-72 rounded-full bg-[#0755D8]/15 blur-[110px] sm:h-80 sm:w-80" />
@@ -110,16 +109,16 @@ export default function TerminosYCondicionesPage() {
         </svg>
       </div>
 
-      {/* Barra superior */}
-      <header className="border-b border-[#CBE0FA] bg-white/85 backdrop-blur-md">
-        <div className="mx-auto flex max-w-4xl items-center justify-between gap-3 px-4 py-3.5 sm:px-6 sm:py-4">
-          <Link href="/" className="flex min-w-0 items-center gap-2 sm:gap-2.5">
+      {/* Barra superior con logo y botón hacia los extremos */}
+      <header className="sticky top-0 z-20 border-b border-[#CBE0FA] bg-white/85 backdrop-blur-md">
+        <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-3 px-4 py-3.5 sm:px-8 sm:py-4 lg:px-12">
+          <Link href="/" className="flex min-w-0 items-center gap-2.5 sm:gap-3">
             <Image
               src="/images/logoficial.png"
               alt="FarmaSync"
-              width={40}
-              height={40}
-              className="h-8 w-8 shrink-0 object-contain sm:h-9 sm:w-9"
+              width={44}
+              height={44}
+              className="h-9 w-9 shrink-0 object-contain sm:h-10 sm:w-10"
             />
             <span className="truncate text-lg font-extrabold tracking-tight text-[#142D60] sm:text-xl">
               FarmaSync
@@ -128,7 +127,7 @@ export default function TerminosYCondicionesPage() {
 
           <Link
             href="/"
-            className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-xl border border-[#C7DAF7] bg-[#F5F9FF] px-3 py-2 text-xs font-semibold text-[#0755D8] transition-colors hover:bg-[#E8F1FF] sm:px-3.5"
+            className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-xl border border-[#C7DAF7] bg-[#F5F9FF] px-3.5 py-2 text-xs font-semibold text-[#0755D8] transition-colors hover:bg-[#E8F1FF] sm:px-4"
           >
             <ArrowLeft size={15} aria-hidden="true" />
             <span>Volver al inicio</span>

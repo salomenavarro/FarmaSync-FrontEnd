@@ -22,7 +22,7 @@ import type { LucideIcon } from "lucide-react";
 
 const titleFont = Inter({ subsets: ["latin"], weight: ["800", "900"] });
 const EASE = [0.22, 1, 0.36, 1] as const;
-const STEP_MS = 5500;
+const STEP_MS = 3000;
 
 /* =========================================
    DATOS
@@ -325,7 +325,7 @@ export default function ComoFunciona() {
   const inView = useInView(gridRef, { amount: 0.2 });
 
   const [active, setActive] = useState(0);
-  const [tick, setTick] = useState(0); // reinicia la barra al hacer clic
+  const [tick, setTick] = useState(0);
   const [hovered, setHovered] = useState(false);
 
   const autoplay = !reduce;
@@ -336,7 +336,6 @@ export default function ComoFunciona() {
     setTick((t) => t + 1);
   }
 
-  /* Al terminar la barra del paso, avanza; tras el 5 vuelve al 1 */
   function nextStep() {
     setActive((a) => (a + 1) % STEPS.length);
   }
@@ -425,10 +424,10 @@ export default function ComoFunciona() {
                   <AnimatePresence mode="wait">
                     <motion.div
                       key={active}
-                      initial={{ opacity: 0, y: 14 }}
+                      initial={{ opacity: 0, y: 8 }}
                       animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -14 }}
-                      transition={{ duration: 0.3, ease: EASE }}
+                      exit={{ opacity: 0, y: -8 }}
+                      transition={{ duration: 0.18, ease: EASE }}
                     >
                       {renderScreen(active)}
                     </motion.div>
@@ -446,12 +445,11 @@ export default function ComoFunciona() {
 
                 return (
                   <li key={step.title} className="relative">
-                    {/* Conector hacia el siguiente paso */}
                     {index < STEPS.length - 1 && (
                       <span
                         aria-hidden="true"
-                        className={`absolute -bottom-3.5 left-[21px] top-11 w-[2px] rounded-full transition-colors duration-500 sm:left-[23px] sm:top-12 ${
-                          isDone ? "bg-[#2D9BF0]" : "bg-[#D3E6FB]"
+                        className={`pointer-events-none absolute -bottom-2 left-[17px] top-9 w-[2px] rounded-full transition-colors duration-300 ${
+                          isDone ? "bg-[#2D9BF0]" : "bg-[#C9E0FA]"
                         }`}
                       />
                     )}
@@ -462,9 +460,8 @@ export default function ComoFunciona() {
                       aria-current={isActive ? "step" : undefined}
                       className="group relative flex w-full items-start gap-3 rounded-[22px] text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0646DC] sm:gap-4"
                     >
-                      {/* Número / check */}
                       <span
-                        className={`relative z-10 flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 text-sm font-extrabold shadow-[0_6px_16px_rgba(25,70,150,0.1)] transition-all duration-300 sm:h-9 sm:w-9 ${
+                        className={`relative z-10 flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 text-sm font-extrabold shadow-[0_6px_16px_rgba(25,70,150,0.1)] transition-all duration-200 sm:h-9 sm:w-9 ${
                           isActive
                             ? "border-[#0646DC] bg-[#0646DC] text-white"
                             : isDone
@@ -479,9 +476,8 @@ export default function ComoFunciona() {
                         )}
                       </span>
 
-                      {/* Tarjeta */}
                       <span
-                        className={`relative flex min-w-0 flex-1 items-start gap-2 overflow-hidden rounded-[22px] border bg-white/95 p-2 transition-all duration-300 sm:gap-2 sm:p-2 ${
+                        className={`relative flex min-w-0 flex-1 items-start gap-2 overflow-hidden rounded-[22px] border bg-white/95 p-2 transition-all duration-200 sm:gap-2 sm:p-2 ${
                           isActive
                             ? "border-[#0646DC]/50 shadow-[0_14px_30px_rgba(25,70,150,0.16)]"
                             : "border-[#DCE9F8] shadow-[0_10px_26px_rgba(25,70,150,0.06)] group-hover:-translate-y-0.5 group-hover:shadow-[0_14px_30px_rgba(25,70,150,0.12)]"
@@ -489,7 +485,7 @@ export default function ComoFunciona() {
                       >
                         <span
                           aria-hidden="true"
-                          className={`hidden h-8 w-8 shrink-0 items-center justify-center rounded-xl transition-colors duration-300 sm:flex ${
+                          className={`hidden h-8 w-8 shrink-0 items-center justify-center rounded-xl transition-colors duration-200 sm:flex ${
                             isActive
                               ? "bg-gradient-to-br from-[#0646DC] to-[#2D9BF0] text-white"
                               : "bg-gradient-to-br from-[#E8F3FF] to-[#CFE5FF] text-[#0869EF]"
@@ -512,7 +508,7 @@ export default function ComoFunciona() {
                                 initial={{ height: 0, opacity: 0 }}
                                 animate={{ height: "auto", opacity: 1 }}
                                 exit={{ height: 0, opacity: 0 }}
-                                transition={{ duration: 0.35, ease: EASE }}
+                                transition={{ duration: 0.2, ease: EASE }}
                                 className="block overflow-hidden"
                               >
                                 <span className="block pt-1.5 text-[0.8125rem] leading-[1.4] text-[#4A5B78] sm:text-sm">
@@ -523,8 +519,6 @@ export default function ComoFunciona() {
                           </AnimatePresence>
                         </span>
 
-                        {/* Barra de progreso: al terminar pasa al siguiente paso.
-                            Se congela cuando el mouse está encima o la sección no se ve. */}
                         {isActive && autoplay && (
                           <span
                             aria-hidden="true"

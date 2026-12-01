@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Inter } from "next/font/google";
 import { AnimatePresence, motion, MotionConfig } from "framer-motion";
 import { Plus, Search, X } from "lucide-react";
@@ -162,6 +162,7 @@ export default function Faq() {
   const [filter, setFilter] = useState<Filter>("populares");
   const [query, setQuery] = useState("");
   const [openId, setOpenId] = useState<string | null>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
 
   const hasQuery = query.trim().length > 0;
 
@@ -181,6 +182,11 @@ export default function Faq() {
   }, [filter, query, hasQuery]);
 
   const showMoreButton = filter === "populares" && !hasQuery;
+
+  function handleSearchSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    searchInputRef.current?.blur();
+  }
 
   function resetFilters() {
     setFilter("populares");
@@ -229,19 +235,25 @@ export default function Faq() {
             </p>
 
             {/* Buscador */}
-            <div className="relative mt-5 max-w-[480px]">
+            <form
+              onSubmit={handleSearchSubmit}
+              role="search"
+              className="relative mt-5 max-w-[480px]"
+            >
               <Search
                 size={18}
                 aria-hidden="true"
                 className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#0869EF]"
               />
               <input
-                type="text"
+                ref={searchInputRef}
+                type="search"
+                enterKeyHint="search"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 aria-label="Buscar en las preguntas frecuentes"
                 placeholder="Ej: contraseña, cancelar, datos"
-                className="w-full rounded-full border-2 border-[#C9E0FA] bg-white py-3 pl-11 pr-11 text-[0.9375rem] text-[#14285B] placeholder:text-[#8FA3C4] focus-visible:border-[#0646DC] focus-visible:outline-none"
+                className="w-full rounded-full border-2 border-[#C9E0FA] bg-white py-3 pl-11 pr-11 text-[0.9375rem] text-[#14285B] placeholder:text-[#8FA3C4] focus-visible:border-[#0646DC] focus-visible:outline-none [&::-webkit-search-cancel-button]:hidden"
               />
               {query && (
                 <button
@@ -253,7 +265,7 @@ export default function Faq() {
                   <X size={16} aria-hidden="true" />
                 </button>
               )}
-            </div>
+            </form>
 
             {/* Categorías */}
             <div className="mt-4 flex max-w-[520px] flex-wrap gap-2">
