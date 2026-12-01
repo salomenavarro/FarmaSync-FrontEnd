@@ -1,9 +1,11 @@
 import { UserRound, ShieldCheck } from "lucide-react";
-import BannerWaves from "@/components/layout/BannerWaves";
+import BannerWaves, {
+  PAGE_BANNER_CLASS_NAME,
+} from "@/components/layout/BannerWaves";
 
 export default function PerfilHeader() {
   return (
-    <section className="relative isolate flex min-h-[140px] shrink-0 items-center overflow-hidden rounded-[24px] bg-gradient-to-r from-[#0B1F5C] via-[#0755D8] to-[#0876E9] px-5 py-3 text-white shadow-[0_10px_25px_rgba(5,91,210,0.18)] sm:px-8 lg:min-h-[150px]">
+    <section className={PAGE_BANNER_CLASS_NAME}>
       <BannerWaves />
 
       {/* Contenido del encabezado */}

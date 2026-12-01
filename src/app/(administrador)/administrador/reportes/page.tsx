@@ -50,7 +50,7 @@ export default async function ReportesPage() {
     <div
       className="
         mx-auto w-full max-w-[1800px]
-        space-y-4 p-4 sm:p-5 lg:p-6
+        space-y-3 p-3
       "
     >
 

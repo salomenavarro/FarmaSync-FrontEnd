@@ -10,6 +10,7 @@ import ReservasFilters from "./ReservasFilters";
 import ReservaCard from "./ReservaCard";
 import ReservaDetalleModal from "./ReservaDetalleModal";
 import CancelarReservaModal from "./CancelarReservaModal";
+import ProrrogaReservaModal from "./ProrrogaReservaModal";
 import ReservasEmptyState from "./ReservasEmptyState";
 
 import { useMisReservas } from "../hooks/useMisReservas";
@@ -36,14 +37,22 @@ function calcularIndicadores(
 ): IndicadoresReservas {
   const resueltas = reservas.map((reserva) => {
     const esActiva =
-      reserva.estado === "ACTIVA" || reserva.estado === "PENDIENTE";
+      reserva.estado === "ACTIVA" ||
+      reserva.estado === "PENDIENTE" ||
+      reserva.estado === "LISTA_PARA_RETIRO";
+
     if (
       esActiva &&
       new Date(reserva.fechaVencimiento).getTime() <= ahora
     ) {
       return "VENCIDA";
     }
-    if (reserva.estado === "PENDIENTE") return "ACTIVA";
+    if (
+      reserva.estado === "PENDIENTE" ||
+      reserva.estado === "LISTA_PARA_RETIRO"
+    ) {
+      return "ACTIVA";
+    }
     if (reserva.estado === "ENTREGADA") return "COMPLETADA";
     if (reserva.estado === "CANCELADA_USUARIO") return "CANCELADA";
     if (reserva.estado === "EXPIRADA") return "VENCIDA";
@@ -78,6 +87,11 @@ export default function ReservasContent({
     reservaId: number;
     modo: "detalles" | "codigo";
   } | null>(null);
+
+  const [reservaProrrogaId, setReservaProrrogaId] = useState<number | null>(
+    null
+  );
+  const [errorProrroga, setErrorProrroga] = useState<string>("");
 
   const [reservaACancelarId, setReservaACancelarId] = useState<
     number | null
@@ -124,18 +138,27 @@ export default function ReservasContent({
   const reservasResueltas = useMemo(() => {
     return reservas.map((reserva) => {
       const esActiva =
-        reserva.estado === "ACTIVA" || reserva.estado === "PENDIENTE";
+        reserva.estado === "ACTIVA" ||
+        reserva.estado === "PENDIENTE" ||
+        reserva.estado === "LISTA_PARA_RETIRO";
       const vencidaPorTiempo =
         esActiva &&
         new Date(reserva.fechaVencimiento).getTime() <= ahora;
 
       let estadoEfectivo = reserva.estado;
       if (vencidaPorTiempo) estadoEfectivo = "VENCIDA";
-      else if (reserva.estado === "PENDIENTE") estadoEfectivo = "ACTIVA";
-      else if (reserva.estado === "ENTREGADA") estadoEfectivo = "COMPLETADA";
-      else if (reserva.estado === "CANCELADA_USUARIO")
+      else if (
+        reserva.estado === "PENDIENTE" ||
+        reserva.estado === "LISTA_PARA_RETIRO"
+      ) {
+        estadoEfectivo = "ACTIVA";
+      } else if (reserva.estado === "ENTREGADA") {
+        estadoEfectivo = "COMPLETADA";
+      } else if (reserva.estado === "CANCELADA_USUARIO") {
         estadoEfectivo = "CANCELADA";
-      else if (reserva.estado === "EXPIRADA") estadoEfectivo = "VENCIDA";
+      } else if (reserva.estado === "EXPIRADA") {
+        estadoEfectivo = "VENCIDA";
+      }
 
       return {
         ...reserva,
@@ -175,6 +198,13 @@ export default function ReservasContent({
     );
   }, [modalDetalle, reservasResueltas]);
 
+  const reservaProrrogaActual: Reserva | null = useMemo(() => {
+    if (reservaProrrogaId === null) return null;
+    return (
+      reservasResueltas.find((r) => r.id === reservaProrrogaId) ?? null
+    );
+  }, [reservaProrrogaId, reservasResueltas]);
+
   const reservaCancelarActual: Reserva | null = useMemo(() => {
     if (reservaACancelarId === null) return null;
     return (
@@ -182,23 +212,37 @@ export default function ReservasContent({
     );
   }, [reservaACancelarId, reservasResueltas]);
 
-  async function manejarSolicitarProrroga(reserva: Reserva) {
+  function abrirModalProrroga(reserva: Reserva) {
+    setFeedbackBanner(null);
+    setErrorProrroga("");
+    prorrogaMutation.reset();
+    setReservaProrrogaId(reserva.id);
+  }
+
+  async function manejarConfirmarProrroga(
+    reservaId: number,
+    horaRecogida: string
+  ) {
+    setErrorProrroga("");
     setFeedbackBanner(null);
 
     try {
-      await prorrogaMutation.mutateAsync(reserva.id);
+      const actualizada = await prorrogaMutation.mutateAsync({
+        reservaId,
+        horaRecogida,
+      });
+      setReservaProrrogaId(null);
       setFeedbackBanner({
         tipo: "exito",
-        mensaje: `Se aplicó una prórroga de 24 horas a la reserva ${reserva.codigo}.`,
+        mensaje: `Prórroga aplicada a la reserva ${actualizada.codigo} para el siguiente día hábil a las ${horaRecogida}.`,
       });
     } catch (err) {
-      setFeedbackBanner({
-        tipo: "error",
-        mensaje: getReservasErrorMessage(
+      setErrorProrroga(
+        getReservasErrorMessage(
           err,
           "No se pudo solicitar la prórroga para esta reserva."
-        ),
-      });
+        )
+      );
     }
   }
 
@@ -222,7 +266,7 @@ export default function ReservasContent({
     filtros.busqueda.trim() !== "" || filtros.estado !== "TODAS";
 
   return (
-    <div className="space-y-5">
+    <div className="mx-auto min-h-full min-w-0 w-full max-w-[1800px] space-y-3 bg-[#F5F9FF] p-3">
       <ReservasHeader />
 
       {feedbackBanner && (
@@ -251,7 +295,7 @@ export default function ReservasContent({
           {[0, 1, 2].map((item) => (
             <div
               key={item}
-              className="h-[150px] animate-pulse rounded-[20px] border border-[#E0E8F3] bg-white p-5"
+              className="h-37.5 animate-pulse rounded-[20px] border border-[#E0E8F3] bg-white p-5"
             />
           ))}
         </div>
@@ -304,10 +348,10 @@ export default function ReservasContent({
               onVerCodigo={(item) =>
                 setModalDetalle({ reservaId: item.id, modo: "codigo" })
               }
-              onSolicitarProrroga={manejarSolicitarProrroga}
+              onSolicitarProrroga={abrirModalProrroga}
               prorrogaEnCursoId={
                 prorrogaMutation.isPending
-                  ? (prorrogaMutation.variables ?? null)
+                  ? (prorrogaMutation.variables?.reservaId ?? null)
                   : null
               }
               onCancelar={(item) => {
@@ -317,6 +361,21 @@ export default function ReservasContent({
             />
           ))}
         </section>
+      )}
+
+      {reservaProrrogaActual && (
+        <ProrrogaReservaModal
+          reserva={reservaProrrogaActual}
+          onClose={() => {
+            if (!prorrogaMutation.isPending) {
+              setReservaProrrogaId(null);
+              setErrorProrroga("");
+            }
+          }}
+          onConfirmar={manejarConfirmarProrroga}
+          enviando={prorrogaMutation.isPending}
+          errorExterno={errorProrroga}
+        />
       )}
 
       {modalDetalle && reservaDetalleActual && (

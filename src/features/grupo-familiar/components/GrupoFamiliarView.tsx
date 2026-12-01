@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import { useState } from "react";
 import {
   AlertCircle,
@@ -12,6 +11,10 @@ import {
   UserRoundPlus,
   UsersRound,
 } from "lucide-react";
+
+import BannerWaves, {
+  PAGE_BANNER_CLASS_NAME,
+} from "@/components/layout/BannerWaves";
 
 import { useActualizarDependiente } from "../hooks/useActualizarDependiente";
 import { useCrearDependiente } from "../hooks/useCrearDependiente";
@@ -136,38 +139,43 @@ export default function GrupoFamiliarView() {
   ).length;
 
   return (
-    <main className="flex min-h-full flex-col bg-[#F5F9FF] p-3 lg:h-dvh lg:min-h-0 lg:overflow-hidden lg:p-4">
-      <div className="mx-auto flex min-h-0 w-full max-w-[1450px] flex-1 flex-col gap-3">
+    <main className="mx-auto flex min-h-full w-full max-w-[1800px] flex-col bg-[#F5F9FF] p-3 lg:h-dvh lg:min-h-0 lg:overflow-hidden">
+      <div className="mx-auto flex min-h-0 w-full max-w-[1800px] flex-1 flex-col gap-3">
         {/* BANNER PRINCIPAL */}
-        <section className="relative isolate flex min-h-[165px] shrink-0 items-center overflow-hidden rounded-[25px] bg-gradient-to-r from-[#0755D8] via-[#087BE8] to-[#27B6E8] px-6 py-5 text-white shadow-[0_8px_22px_rgba(5,91,210,0.13)] sm:px-8">
+        <section className={PAGE_BANNER_CLASS_NAME}>
+          <BannerWaves />
           <div className="pointer-events-none absolute -right-12 -top-24 h-64 w-64 rounded-full border-[35px] border-white/10" />
           <div className="pointer-events-none absolute bottom-[-75px] right-[300px] h-48 w-48 rounded-full bg-white/10 blur-2xl" />
 
-          <div className="relative z-10 max-w-[620px] lg:max-w-[52%]">
-            <p className="flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-[0.15em] text-[#D8F5FF]">
-              <HeartHandshake size={17} />
-              Plan familiar
-            </p>
+          <div className="relative z-10 flex w-full items-center justify-between gap-6">
+            <div className="min-w-0 max-w-[620px] lg:max-w-[52%]">
+              <p className="mb-3 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-semibold">
+                <HeartHandshake size={15} aria-hidden="true" />
+                Plan familiar
+              </p>
 
-            <h1 className="mt-2 text-[29px] font-extrabold leading-tight tracking-tight sm:text-[33px]">
-              Mi Grupo Familiar
-            </h1>
+              <h1 className="text-[26px] font-extrabold leading-tight tracking-tight sm:text-[30px]">
+                Mi Grupo Familiar
+              </h1>
 
-            <p className="mt-2 max-w-[540px] text-[13px] leading-relaxed text-white/95">
-              Administra los familiares a tu cargo y organiza sus reservas de
-              medicamentos desde un solo lugar.
-            </p>
-          </div>
+              <p className="mt-2 max-w-[540px] text-[13px] leading-relaxed text-white/95">
+                Administra los familiares a tu cargo y organiza sus reservas de
+                medicamentos desde un solo lugar.
+              </p>
+            </div>
 
-          <div className="pointer-events-none absolute bottom-0 right-3 hidden h-[150px] w-[36%] lg:block xl:right-5 xl:h-[155px]">
-            <Image
-              src="/images/familia.png"
-              alt="Familia acompañada de elementos médicos"
-              fill
-              priority
-              sizes="(min-width: 1280px) 500px, 350px"
-              className="object-contain object-right-bottom"
-            />
+            <div
+              aria-hidden="true"
+              className="relative mr-5 hidden h-28 w-28 shrink-0 items-center justify-center rounded-full border border-white/20 bg-white/10 lg:flex"
+            >
+              <div className="absolute inset-2 rounded-full border border-white/15" />
+
+              <UsersRound
+                size={52}
+                strokeWidth={1.5}
+                className="text-white"
+              />
+            </div>
           </div>
         </section>
 

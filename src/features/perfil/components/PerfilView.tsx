@@ -39,8 +39,8 @@ export default function PerfilView({
   }
 
   return (
-    <div className="min-h-full min-w-0 bg-[#F5F9FF] p-3">
-      <div className="mx-auto w-full space-y-3">
+    <div className="mx-auto min-h-full min-w-0 w-full max-w-[1800px] bg-[#F5F9FF] p-3">
+      <div className="mx-auto w-full max-w-[1800px] space-y-3">
 
         {/* Encabezado del módulo */}
         <PerfilHeader />

@@ -41,8 +41,8 @@ export default function SolicitudesView({
     <div
       className="
         mx-auto flex w-full min-w-0
-        max-w-[1600px] flex-col gap-4
-        p-3 sm:p-5 lg:p-6
+        max-w-[1800px] flex-col gap-3
+        p-3
       "
     >
       {/* ENCABEZADO PRINCIPAL */}

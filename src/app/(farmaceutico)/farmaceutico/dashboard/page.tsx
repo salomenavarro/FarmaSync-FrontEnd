@@ -15,6 +15,9 @@ import {
 
 import { apiClient } from "@/lib/api";
 import { Button } from "@/components/ui/button";
+import BannerWaves, {
+  PAGE_BANNER_CLASS_NAME,
+} from "@/components/layout/BannerWaves";
 
 interface ReservaDashboardApi {
   id: number;
@@ -149,44 +152,54 @@ export default function FarmaceuticoDashboardPage() {
   ];
 
   return (
-    <div className="mx-auto flex w-full min-w-0 max-w-400 flex-col gap-5 p-3 sm:p-5 lg:p-6">
-      <header className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-[#DCE9F8] bg-white p-5 shadow-[0_3px_12px_rgba(20,40,91,0.04)]">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-wide text-[#0755D8]">
-            Operación farmacéutica · {datos?.sedeNombre ?? "Sede asignada"}
-          </p>
-          <h1 className="mt-1 text-xl font-bold text-[#14285B] sm:text-2xl">
-            Panel de control de la sede
-          </h1>
-          <p className="mt-1 text-xs text-[#64748B] sm:text-sm">
-            Monitorea las reservas por alistar, el semáforo SLA y el acceso a
-            ventanilla e inventario.
-          </p>
-        </div>
+    <div className="mx-auto flex w-full min-w-0 max-w-[1800px] flex-col gap-3 p-3">
+      <header
+        aria-labelledby="farmaceutico-dashboard-title"
+        className={PAGE_BANNER_CLASS_NAME}
+      >
+        <BannerWaves />
 
-        <div className="flex flex-wrap items-center gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            disabled={cargando}
-            onClick={() => void cargarDashboard()}
-            className="gap-1.5 rounded-xl border-[#DCE4EF] text-xs font-semibold text-[#14285B]"
-          >
-            <RefreshCw
-              size={15}
-              className={cargando ? "animate-spin" : ""}
-              aria-hidden="true"
-            />
-            Actualizar
-          </Button>
+        <div className="relative z-10 flex w-full flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
+            <p className="mb-3 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-semibold">
+              Operación farmacéutica · {datos?.sedeNombre ?? "Sede asignada"}
+            </p>
+            <h1
+              id="farmaceutico-dashboard-title"
+              className="text-[26px] font-extrabold tracking-tight sm:text-[30px]"
+            >
+              Panel de control de la sede
+            </h1>
+            <p className="mt-2 max-w-xl text-[13px] leading-relaxed text-[#E1EDFF] sm:text-sm">
+              Monitorea las reservas por alistar, el semáforo SLA y el acceso a
+              ventanilla e inventario.
+            </p>
+          </div>
 
-          <Link
-            href="/farmaceutico/solicitudes"
-            className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#0755D8] px-4 text-xs font-semibold text-white hover:bg-[#0647B5]"
-          >
-            Ver solicitudes
-            <ArrowRight size={15} aria-hidden="true" />
-          </Link>
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={cargando}
+              onClick={() => void cargarDashboard()}
+              className="gap-1.5 rounded-xl border-white/30 bg-white text-xs font-semibold text-[#14285B] hover:bg-[#E8F1FF]"
+            >
+              <RefreshCw
+                size={15}
+                className={cargando ? "animate-spin" : ""}
+                aria-hidden="true"
+              />
+              Actualizar
+            </Button>
+
+            <Link
+              href="/farmaceutico/solicitudes"
+              className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-white px-4 text-xs font-semibold text-[#0755D8] hover:bg-[#E8F1FF]"
+            >
+              Ver solicitudes
+              <ArrowRight size={15} aria-hidden="true" />
+            </Link>
+          </div>
         </div>
       </header>
 
