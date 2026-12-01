@@ -12,22 +12,22 @@ import {
 const SOCIAL_LINKS = [
   {
     label: "Facebook",
-    href: "#",
+    href: "https://www.facebook.com/",
     icon: FaFacebookF,
   },
   {
     label: "Instagram",
-    href: "#",
+    href: "https://www.instagram.com/",
     icon: FaInstagram,
   },
   {
     label: "LinkedIn",
-    href: "#",
+    href: "https://www.linkedin.com/",
     icon: FaLinkedinIn,
   },
   {
     label: "X (Twitter)",
-    href: "#",
+    href: "https://x.com/",
     icon: FaXTwitter,
   },
 ];
@@ -255,6 +255,8 @@ export default function Footer() {
                 <li key={social.label}>
                   <a
                     href={social.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
                     aria-label={social.label}
                     className="
                       inline-flex items-center
