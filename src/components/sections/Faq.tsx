@@ -161,7 +161,7 @@ function Waves() {
 export default function Faq() {
   const [filter, setFilter] = useState<Filter>("populares");
   const [query, setQuery] = useState("");
-  const [openId, setOpenId] = useState<string | null>(ITEMS[0].id);
+  const [openId, setOpenId] = useState<string | null>(null);
 
   const hasQuery = query.trim().length > 0;
 
