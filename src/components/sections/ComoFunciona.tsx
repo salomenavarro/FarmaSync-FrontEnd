@@ -360,7 +360,7 @@ export default function ComoFunciona() {
           <Waves />
         </div>
 
-        <div className="mx-auto w-full max-w-[1280px] lg:-translate-y-3">
+        <div className="mx-auto w-full max-w-[1280px] lg:-translate-y-4">
           {/* Encabezado */}
           <div className="max-w-[640px]">
             <p className="flex items-center gap-3 text-xs font-bold uppercase tracking-[0.04em] text-[#0646DC] sm:text-[0.8125rem]">
@@ -396,7 +396,7 @@ export default function ComoFunciona() {
           >
             {/* Teléfono (ilustrativo) */}
             <div
-              className="relative mx-auto w-full max-w-[280px] lg:origin-top lg:scale-x-[1.1] lg:scale-y-[1.05]"
+              className="relative mx-auto w-full max-w-[280px] lg:origin-top lg:scale-x-[1.14] lg:scale-y-[1.07]"
               aria-hidden="true"
             >
               <MedicalCross
