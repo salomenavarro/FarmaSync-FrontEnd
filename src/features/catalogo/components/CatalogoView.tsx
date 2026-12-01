@@ -645,9 +645,6 @@ function CatalogoContent() {
                       onVerDisponibilidad={() =>
                         abrirDetalle(medicamento, sede)
                       }
-                      onReservar={(med, sedeItem) =>
-                        abrirReserva(med, sedeItem)
-                      }
                     />
                   ))}
                 </div>

@@ -17,14 +17,12 @@ interface MedicamentoCardProps {
   medicamento: Medicamento;
   sede: SedeFarmacia;
   onVerDisponibilidad?: (medicamento: Medicamento) => void;
-  onReservar?: (medicamento: Medicamento, sede: SedeFarmacia) => void;
 }
 
 export default function MedicamentoCard({
   medicamento,
   sede,
   onVerDisponibilidad,
-  onReservar,
 }: MedicamentoCardProps) {
 
   // FAVORITOS POR MEDICAMENTO Y SEDE
@@ -213,11 +211,7 @@ export default function MedicamentoCard({
             focus-visible:outline-[#0755D8]
             disabled:cursor-not-allowed
             disabled:opacity-50
-            ${
-              cantidad > 0 && onReservar
-                ? "border border-[#C7DAF7] bg-white text-[#0755D8] hover:bg-[#EAF3FF]"
-                : "w-full bg-[#0755D8] text-white hover:bg-[#0647B6]"
-            }
+            w-full bg-[#0755D8] text-white hover:bg-[#0647B6]
           `}
         >
           Ver disponibilidad
