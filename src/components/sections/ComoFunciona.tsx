@@ -346,7 +346,7 @@ export default function ComoFunciona() {
       <section
         id="como_funciona"
         aria-labelledby="como-funciona-title"
-        className="relative isolate overflow-hidden bg-gradient-to-b from-[#EAF4FF] via-[#F5F9FF] to-white px-5 pb-28 pt-16 sm:px-8 sm:pb-32 sm:pt-20 lg:px-12 lg:pb-36 lg:pt-24"
+        className="landing-section-min-height relative isolate overflow-hidden bg-gradient-to-b from-[#EAF4FF] via-[#F5F9FF] to-white px-5 pb-16 pt-12 sm:px-8 sm:pb-20 sm:pt-14 lg:px-12"
       >
         <style>{`@keyframes fs-step-progress{from{transform:scaleX(0)}to{transform:scaleX(1)}}`}</style>
 
@@ -360,7 +360,7 @@ export default function ComoFunciona() {
           <Waves />
         </div>
 
-        <div className="mx-auto w-full max-w-[1280px]">
+        <div className="mx-auto w-full max-w-[1280px] lg:-translate-y-3">
           {/* Encabezado */}
           <div className="max-w-[640px]">
             <p className="flex items-center gap-3 text-xs font-bold uppercase tracking-[0.04em] text-[#0646DC] sm:text-[0.8125rem]">
@@ -373,7 +373,7 @@ export default function ComoFunciona() {
 
             <h2
               id="como-funciona-title"
-              className={`${titleFont.className} mt-5 text-[clamp(1.95rem,2.95vw,2.95rem)] font-[800] leading-[1.17] tracking-[-0.025em] text-[#14285B]`}
+              className={`${titleFont.className} mt-3 text-[clamp(1.75rem,2.2vw,2rem)] font-[800] leading-[1.15] tracking-[-0.025em] text-[#14285B]`}
             >
               De la búsqueda al retiro en{" "}
               <span className="mt-1 inline-block rounded-[10px] bg-gradient-to-r from-[#0646DC] via-[#0869EF] to-[#2D9BF0] px-2.5 pb-1 pt-0.5 text-white shadow-[0_8px_22px_rgba(0,90,220,0.18)]">
@@ -381,24 +381,27 @@ export default function ComoFunciona() {
               </span>
             </h2>
 
-            <p className="mt-5 max-w-[530px] text-[0.9375rem] leading-[1.75] text-[#4A5B78] sm:text-base">
+            <p className="mt-3 max-w-[530px] text-[0.9375rem] leading-[1.55] text-[#4A5B78] sm:text-base">
               Toca cada paso y mira cómo se ve en la aplicación.
             </p>
           </div>
 
           <div
             ref={gridRef}
-            className="mt-12 grid items-center gap-12 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-16"
+            className="mt-4 grid items-center gap-6 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-8"
             onPointerEnter={(e) => {
               if (e.pointerType === "mouse") setHovered(true);
             }}
             onPointerLeave={() => setHovered(false)}
           >
             {/* Teléfono (ilustrativo) */}
-            <div className="relative mx-auto w-full max-w-[300px]" aria-hidden="true">
+            <div
+              className="relative mx-auto w-full max-w-[280px] lg:origin-top lg:scale-x-[1.1] lg:scale-y-[1.05]"
+              aria-hidden="true"
+            >
               <MedicalCross
                 variant="outline"
-                className="-right-8 -top-6 hidden h-9 w-9 sm:block"
+                className="-right-8 -top-1 hidden h-9 w-9 sm:block"
               />
               <MedicalCross
                 variant="solid"
@@ -418,7 +421,7 @@ export default function ComoFunciona() {
                   </span>
                 </div>
 
-                <div className="relative h-[400px] px-5 pb-6 pt-4">
+                <div className="relative h-[328px] px-5 pb-4 pt-3">
                   <AnimatePresence mode="wait">
                     <motion.div
                       key={active}
@@ -435,7 +438,7 @@ export default function ComoFunciona() {
             </div>
 
             {/* Pasos */}
-            <ol className="flex flex-col gap-3.5">
+            <ol className="flex flex-col gap-1.5 lg:-translate-y-2 lg:scale-[1.14]">
               {STEPS.map((step, index) => {
                 const Icon = step.icon;
                 const isActive = index === active;
@@ -461,7 +464,7 @@ export default function ComoFunciona() {
                     >
                       {/* Número / check */}
                       <span
-                        className={`relative z-10 flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 text-base font-extrabold shadow-[0_6px_16px_rgba(25,70,150,0.1)] transition-all duration-300 sm:h-12 sm:w-12 ${
+                        className={`relative z-10 flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 text-sm font-extrabold shadow-[0_6px_16px_rgba(25,70,150,0.1)] transition-all duration-300 sm:h-9 sm:w-9 ${
                           isActive
                             ? "border-[#0646DC] bg-[#0646DC] text-white"
                             : isDone
@@ -478,7 +481,7 @@ export default function ComoFunciona() {
 
                       {/* Tarjeta */}
                       <span
-                        className={`relative flex min-w-0 flex-1 items-start gap-3 overflow-hidden rounded-[22px] border bg-white/95 p-3.5 transition-all duration-300 sm:gap-4 sm:p-5 ${
+                        className={`relative flex min-w-0 flex-1 items-start gap-2 overflow-hidden rounded-[22px] border bg-white/95 p-2 transition-all duration-300 sm:gap-2 sm:p-2 ${
                           isActive
                             ? "border-[#0646DC]/50 shadow-[0_14px_30px_rgba(25,70,150,0.16)]"
                             : "border-[#DCE9F8] shadow-[0_10px_26px_rgba(25,70,150,0.06)] group-hover:-translate-y-0.5 group-hover:shadow-[0_14px_30px_rgba(25,70,150,0.12)]"
@@ -486,18 +489,18 @@ export default function ComoFunciona() {
                       >
                         <span
                           aria-hidden="true"
-                          className={`hidden h-[46px] w-[46px] shrink-0 items-center justify-center rounded-xl transition-colors duration-300 sm:flex ${
+                          className={`hidden h-8 w-8 shrink-0 items-center justify-center rounded-xl transition-colors duration-300 sm:flex ${
                             isActive
                               ? "bg-gradient-to-br from-[#0646DC] to-[#2D9BF0] text-white"
                               : "bg-gradient-to-br from-[#E8F3FF] to-[#CFE5FF] text-[#0869EF]"
                           }`}
                         >
-                          <Icon size={23} strokeWidth={2.2} />
+                          <Icon size={18} strokeWidth={2.2} />
                         </span>
 
                         <span className="min-w-0 flex-1">
                           <span
-                            className={`${titleFont.className} block text-[1.0625rem] font-[800] leading-snug text-[#14285B] sm:text-[1.1875rem]`}
+                            className={`${titleFont.className} block text-sm font-[800] leading-snug text-[#14285B] sm:text-base`}
                           >
                             {step.title}
                           </span>
@@ -512,7 +515,7 @@ export default function ComoFunciona() {
                                 transition={{ duration: 0.35, ease: EASE }}
                                 className="block overflow-hidden"
                               >
-                                <span className="block pt-2 text-[0.875rem] leading-[1.55] text-[#4A5B78] sm:text-[0.96875rem]">
+                                <span className="block pt-1.5 text-[0.8125rem] leading-[1.4] text-[#4A5B78] sm:text-sm">
                                   {step.text}
                                 </span>
                               </motion.span>

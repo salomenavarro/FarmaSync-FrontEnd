@@ -75,7 +75,7 @@ export default function Hero() {
     <section
       id="hero"
       aria-labelledby="hero-title"
-      className="relative isolate overflow-hidden bg-gradient-to-br from-[#DCEEFF] via-[#EAF4FF] to-[#C4DCFF]"
+      className="landing-section-min-height relative isolate overflow-hidden bg-gradient-to-br from-[#DCEEFF] via-[#EAF4FF] to-[#C4DCFF]"
     >
       {/* =====================================
           FONDO DECORATIVO (luces + ondas)
@@ -113,12 +113,12 @@ export default function Hero() {
           CONTENEDOR PRINCIPAL
           - Ancho máximo de 1360px: el texto y la imagen
             quedan un poco más cerca de los bordes
-          - Más espacio arriba y abajo para que el contenido respire
+          - Espaciado vertical responsive para mantener el Hero compacto
       ===================================== */}
-      <div className="relative mx-auto w-full max-w-[1360px] px-5 pb-16 pt-32 sm:px-8 lg:flex lg:min-h-[min(680px,100svh)] lg:items-center lg:px-10 lg:pt-36 xl:px-12">
+      <div className="relative mx-auto w-full max-w-[1360px] px-5 pb-12 pt-24 sm:px-8 lg:flex lg:min-h-[100svh] lg:items-center lg:px-10 lg:pt-28 xl:px-12">
         {/* En escritorio: columna de texto flexible + columna de imagen
             que toma el ancho de su contenido (auto) */}
-        <div className="grid w-full items-center gap-10 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-8 xl:gap-12">
+        <div className="grid w-full items-center gap-8 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-8 xl:gap-10">
           {/* =================================
               COLUMNA IZQUIERDA: TEXTO
               Cada bloque se anima por separado (hero-item)
@@ -138,7 +138,7 @@ export default function Hero() {
                   para que no se desborde en pantallas bajas */}
             <h1
               id="hero-title"
-              className={`${titleFont.className} hero-item hero-delay-2 mx-auto max-w-[680px] text-[clamp(2rem,min(3.9vw,6vh),3.9rem)] font-[900] leading-[1.12] tracking-[-0.02em] text-[#14285B] lg:mx-0`}
+              className={`${titleFont.className} hero-item hero-delay-2 mx-auto max-w-[680px] text-[clamp(2rem,min(3.5vw,5.5vh),3.5rem)] font-[900] leading-[1.12] tracking-[-0.02em] text-[#14285B] lg:mx-0`}
             >
               Reserva tus
               <span className="block">medicamentos</span>
@@ -164,11 +164,11 @@ export default function Hero() {
             {/* Botones de acción
                 Ambos llevan border-2 y la misma altura mínima
                 para que midan exactamente lo mismo */}
-            <div className="hero-item hero-delay-4 mt-7 flex flex-col items-center justify-center gap-3 sm:flex-row lg:justify-start">
+            <div className="hero-item hero-delay-4 mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row lg:justify-start">
               {/* Botón principal */}
               <a
                 href="#como_funciona"
-                className="group inline-flex min-h-[52px] w-full items-center justify-center gap-4 rounded-full border-2 border-transparent bg-gradient-to-r from-[#0646DC] to-[#0869EF] bg-origin-border px-7 py-3 text-[0.9375rem] font-bold text-white shadow-[0_12px_28px_rgba(10,70,200,0.25)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_16px_32px_rgba(10,70,200,0.32)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0646DC] motion-reduce:transform-none sm:w-auto sm:text-[1.0625rem]"
+                className="group inline-flex min-h-[48px] w-full items-center justify-center gap-4 rounded-full border-2 border-transparent bg-gradient-to-r from-[#0646DC] to-[#0869EF] bg-origin-border px-6 py-2.5 text-[0.9375rem] font-bold text-white shadow-[0_12px_28px_rgba(10,70,200,0.25)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_16px_32px_rgba(10,70,200,0.32)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0646DC] motion-reduce:transform-none sm:w-auto sm:text-base"
               >
                 Ver cómo funciona
                 <span
@@ -182,20 +182,20 @@ export default function Hero() {
               {/* Botón secundario */}
               <Link
                 href="/login"
-                className="inline-flex min-h-[52px] w-full items-center justify-center rounded-full border-2 border-[#2465D8] bg-white/85 px-6 py-3 text-[0.9375rem] font-bold text-[#1746B3] transition-colors duration-300 hover:bg-[#E5F1FF] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1746B3] sm:w-auto sm:text-[1.0625rem]"
+                className="inline-flex min-h-[48px] w-full items-center justify-center rounded-full border-2 border-[#2465D8] bg-white/85 px-6 py-2.5 text-[0.9375rem] font-bold text-[#1746B3] transition-colors duration-300 hover:bg-[#E5F1FF] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1746B3] sm:w-auto sm:text-base"
               >
                 Buscar farmacia
               </Link>
             </div>
 
             {/* Chips de beneficios */}
-            <ul className="hero-item hero-delay-5 mt-5 flex flex-wrap justify-center gap-3 lg:justify-start">
+            <ul className="hero-item hero-delay-5 mt-4 flex flex-wrap justify-center gap-3 lg:justify-start">
               {BENEFITS.map((benefit) => (
                 <li
                   key={benefit}
                   className="inline-flex items-center gap-2 rounded-full border border-[#C4DDF5] bg-white/95 px-3.5 py-2 shadow-[0_5px_16px_rgba(28,94,173,0.1)]"
                 >
-                  <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#D6E8FF] text-[#0758D1]">
+                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#D6E8FF] text-[#0758D1]">
                     <CheckIcon />
                   </span>
                   <span className="text-sm font-bold text-[#173B75] sm:text-[0.9375rem]">
@@ -209,10 +209,10 @@ export default function Hero() {
           {/* =================================
               COLUMNA DERECHA: IMAGEN
               Móvil/tablet: ancho completo con tope.
-              Escritorio: min(40% del ancho, 72% del alto, 520px)
+              Escritorio: min(36% del ancho, 68% del alto, 480px)
               → nunca es más grande que la pantalla.
           ================================= */}
-          <div className="hero-slide-in relative mx-auto w-full max-w-[420px] sm:max-w-[460px] lg:mx-0 lg:w-[min(40vw,72vh,520px)] lg:max-w-none lg:justify-self-end">
+          <div className="hero-slide-in relative mx-auto w-full max-w-[360px] sm:max-w-[400px] lg:mx-0 lg:w-[min(36vw,68vh,480px)] lg:max-w-none lg:justify-self-end">
             {/* Contenedor con proporción fija para la forma orgánica */}
             <div className="relative aspect-[1.2/1] w-full">
               {/* Aro azul detrás de la foto */}

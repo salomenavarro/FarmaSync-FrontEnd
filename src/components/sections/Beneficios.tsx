@@ -109,7 +109,7 @@ export default function Beneficios() {
       <section
         id="beneficios"
         aria-labelledby="beneficios-title"
-        className="relative isolate overflow-hidden bg-[#F5FAFF] px-5 pb-16 pt-14 sm:px-8 sm:pb-20 sm:pt-16 lg:px-12 lg:pb-26 lg:pt-21"
+        className="landing-section-min-height relative isolate overflow-hidden bg-[#F5FAFF] px-5 pb-12 pt-10 sm:px-8 sm:pb-14 sm:pt-12 lg:px-12"
       >
         {/* =====================================================
             FONDO DECORATIVO
@@ -197,7 +197,7 @@ export default function Beneficios() {
             {/* Título principal */}
             <h2
               id="beneficios-title"
-              className={`${titleFont.className} mt-4 text-[clamp(1.8rem,3vw,2.8rem)] font-[900] leading-[1.12] tracking-[-0.02em] text-[#14285B]`}
+              className={`${titleFont.className} mt-3 text-[clamp(1.75rem,2.6vw,2.5rem)] font-[900] leading-[1.12] tracking-[-0.02em] text-[#14285B]`}
             >
               Beneficios de{" "}
               <span className="inline-block rounded-[12px] bg-gradient-to-r from-[#0646DC] via-[#0869EF] to-[#2D9BF0] px-3 pb-1 pt-0.5 text-white shadow-[0_8px_22px_rgba(0,90,220,0.18)]">
@@ -206,7 +206,7 @@ export default function Beneficios() {
             </h2>
 
             {/* Descripción */}
-            <p className="mx-auto mt-4 max-w-[650px] text-[0.9375rem] leading-[1.65] text-[#4A5B78] sm:text-base">
+            <p className="mx-auto mt-3 max-w-[650px] text-[0.9375rem] leading-[1.6] text-[#4A5B78] sm:text-base">
               Facilitamos el acceso a tus medicamentos y servicios de salud
               de manera eficiente y segura, ayudándote a ahorrar tiempo,
               evitar desplazamientos y cuidar tu bienestar.
@@ -215,7 +215,7 @@ export default function Beneficios() {
             {/* Detalle decorativo */}
             <div
               aria-hidden="true"
-              className="mt-5 flex items-center justify-center gap-3"
+              className="mt-4 flex items-center justify-center gap-3"
             >
               <div className="h-[6px] w-12 rounded-full bg-gradient-to-r from-[#0646DC] to-[#2D9BF0]" />
 
@@ -229,14 +229,14 @@ export default function Beneficios() {
               TARJETAS DE BENEFICIOS
           ================================================= */}
 
-          <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-5 grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
             {BENEFITS.map((benefit, index) => {
               const Icon = benefit.icon;
 
               return (
                 <motion.article
                   key={benefit.title}
-                  className="group relative flex h-full items-start gap-4 overflow-hidden rounded-[24px] border border-[#DCE9F8] bg-white/95 p-5 shadow-[0_10px_28px_rgba(25,70,150,0.08)] transition-shadow duration-300 hover:shadow-[0_16px_36px_rgba(25,70,150,0.14)]"
+                  className="group relative flex h-full items-start gap-3 overflow-hidden rounded-[24px] border border-[#DCE9F8] bg-white/95 p-4 shadow-[0_10px_28px_rgba(25,70,150,0.08)] transition-shadow duration-300 hover:shadow-[0_16px_36px_rgba(25,70,150,0.14)]"
                   initial={{
                     opacity: 0,
                     y: 35,
@@ -270,9 +270,9 @@ export default function Beneficios() {
 
                   <div
                     aria-hidden="true"
-                    className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#E8F3FF] to-[#CFE5FF] text-[#0869EF] transition-transform duration-300 group-hover:scale-105"
+                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#E8F3FF] to-[#CFE5FF] text-[#0869EF] transition-transform duration-300 group-hover:scale-105"
                   >
-                    <Icon size={25} strokeWidth={2.2} />
+                    <Icon size={22} strokeWidth={2.2} />
                   </div>
 
                   {/* =========================================
@@ -282,20 +282,20 @@ export default function Beneficios() {
                   <div className="min-w-0 flex-1">
                     {/* Título */}
                     <h3
-                      className={`${titleFont.className} text-[1.0625rem] font-[800] leading-[1.3] text-[#14285B] sm:text-[1.125rem]`}
+                      className={`${titleFont.className} text-base font-[800] leading-[1.3] text-[#14285B]`}
                     >
                       {benefit.title}
                     </h3>
 
                     {/* Descripción */}
-                    <p className="mt-2 text-[0.9375rem] leading-[1.6] text-[#4A5B78]">
+                    <p className="mt-1.5 text-[0.9375rem] leading-[1.55] text-[#4A5B78]">
                       {benefit.text}
                     </p>
 
                     {/* Barra decorativa */}
                     <div
                       aria-hidden="true"
-                      className="mt-4 h-[4px] w-9 rounded-full bg-gradient-to-r from-[#0646DC] to-[#2D9BF0]"
+                      className="mt-3 h-[4px] w-9 rounded-full bg-gradient-to-r from-[#0646DC] to-[#2D9BF0]"
                     />
                   </div>
                 </motion.article>
