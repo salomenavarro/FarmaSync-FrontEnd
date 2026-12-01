@@ -192,7 +192,7 @@ export default function Faq() {
       <section
         id="faq"
         aria-labelledby="faq-title"
-        className="landing-section-min-height relative isolate overflow-hidden bg-gradient-to-b from-[#F5F9FF] to-[#EAF4FF] px-5 pb-28 pt-16 sm:px-8 sm:pb-32 sm:pt-20 lg:px-12 lg:pb-36 lg:pt-24"
+        className="landing-section-min-height relative isolate overflow-hidden bg-gradient-to-b from-[#F5F9FF] to-[#EAF4FF] px-5 pb-16 pt-12 sm:px-8 sm:pb-20 sm:pt-14 lg:px-12"
       >
         <div
           aria-hidden="true"
@@ -202,7 +202,7 @@ export default function Faq() {
           <Waves />
         </div>
 
-        <div className="mx-auto grid w-full max-w-[1280px] items-start gap-10 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-16">
+        <div className="mx-auto grid w-full max-w-[1280px] items-start gap-8 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-10">
           {/* Izquierda: título, buscador y categorías */}
           <div className="lg:sticky lg:top-28">
             <p className="flex items-center gap-3 text-xs font-bold uppercase tracking-[0.04em] text-[#0646DC] sm:text-[0.8125rem]">
@@ -215,7 +215,7 @@ export default function Faq() {
 
             <h2
               id="faq-title"
-              className={`${titleFont.className} mt-5 text-[clamp(1.95rem,2.95vw,2.95rem)] font-[800] leading-[1.17] tracking-[-0.025em] text-[#14285B]`}
+              className={`${titleFont.className} mt-4 text-[clamp(1.8rem,2.5vw,2.5rem)] font-[800] leading-[1.17] tracking-[-0.025em] text-[#14285B]`}
             >
               Resolvemos tus{" "}
               <span className="mt-1 inline-block rounded-[10px] bg-gradient-to-r from-[#0646DC] via-[#0869EF] to-[#2D9BF0] px-2.5 pb-1 pt-0.5 text-white shadow-[0_8px_22px_rgba(0,90,220,0.18)]">
@@ -223,13 +223,13 @@ export default function Faq() {
               </span>
             </h2>
 
-            <p className="mt-5 max-w-[480px] text-[0.9375rem] leading-[1.75] text-[#4A5B78] sm:text-base">
+            <p className="mt-4 max-w-[480px] text-[0.9375rem] leading-[1.65] text-[#4A5B78] sm:text-base">
               Empieza por las más comunes, o busca por palabra y filtra por tema
               para encontrar tu respuesta más rápido.
             </p>
 
             {/* Buscador */}
-            <div className="relative mt-7 max-w-[480px]">
+            <div className="relative mt-5 max-w-[480px]">
               <Search
                 size={18}
                 aria-hidden="true"
@@ -256,7 +256,7 @@ export default function Faq() {
             </div>
 
             {/* Categorías */}
-            <div className="mt-5 flex max-w-[520px] flex-wrap gap-2">
+            <div className="mt-4 flex max-w-[520px] flex-wrap gap-2">
               {FILTERS.map((f) => {
                 const isActive = f.id === filter;
                 return (
@@ -303,7 +303,7 @@ export default function Faq() {
                 </button>
               </div>
             ) : (
-              <ul className="flex flex-col gap-3.5">
+              <ul className="flex flex-col gap-2.5">
                 <AnimatePresence initial={false}>
                   {results.map((item) => {
                     const isOpen = openId === item.id;
@@ -329,7 +329,7 @@ export default function Faq() {
                               aria-expanded={isOpen}
                               aria-controls={`faq-panel-${item.id}`}
                               onClick={() => setOpenId(isOpen ? null : item.id)}
-                              className="flex w-full items-center gap-4 rounded-[22px] p-4 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0646DC] sm:p-5"
+                              className="flex w-full items-center gap-4 rounded-[22px] p-3.5 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0646DC] sm:p-4"
                             >
                               <span className="relative min-w-0 flex-1 pl-3">
                                 <span

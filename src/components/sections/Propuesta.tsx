@@ -91,7 +91,7 @@ export default function Propuesta() {
       <section
         id="propuesta"
         aria-labelledby="propuesta-title"
-        className="landing-section-min-height relative isolate overflow-hidden bg-white px-5 pb-20 pt-16 sm:px-8 sm:pt-20 lg:px-12 lg:pb-24 lg:pt-20"
+        className="landing-section-min-height relative isolate overflow-hidden bg-white px-5 pb-14 pt-12 sm:px-8 sm:pb-16 sm:pt-14 lg:px-12"
       >
         {/* =====================================
             FONDO DECORATIVO
@@ -128,7 +128,7 @@ export default function Propuesta() {
             CONTENEDOR PRINCIPAL
         ===================================== */}
 
-        <div className="mx-auto grid w-full max-w-[1280px] items-center gap-10 lg:grid-cols-[1fr_1.1fr] lg:gap-12 xl:gap-16">
+        <div className="mx-auto grid w-full max-w-[1280px] items-center gap-8 lg:grid-cols-[1fr_1.1fr] lg:gap-10 xl:gap-12">
 
           {/* =====================================
               COLUMNA IZQUIERDA
@@ -171,7 +171,7 @@ export default function Propuesta() {
 
             <h2
               id="propuesta-title"
-              className={`${titleFont.className} mt-5 text-[clamp(1.95rem,2.95vw,2.95rem)] font-[800] leading-[1.17] tracking-[-0.025em] text-[#14285B]`}
+              className={`${titleFont.className} mt-4 text-[clamp(1.8rem,2.5vw,2.5rem)] font-[800] leading-[1.17] tracking-[-0.025em] text-[#14285B]`}
             >
               Tu tratamiento no debería depender de la{" "}
               <span className="mt-1 inline-block rounded-[10px] bg-gradient-to-r from-[#0646DC] via-[#0869EF] to-[#2D9BF0] px-2.5 pb-1 pt-0.5 text-white shadow-[0_8px_22px_rgba(0,90,220,0.18)]">
@@ -183,7 +183,7 @@ export default function Propuesta() {
                 DESCRIPCIÓN
             ===================================== */}
 
-            <p className="mt-5 max-w-[530px] text-[0.9375rem] leading-[1.75] text-[#4A5B78] sm:text-base">
+            <p className="mt-4 max-w-[530px] text-[0.9375rem] leading-[1.65] text-[#4A5B78] sm:text-base">
               Miles de pacientes en Colombia se desplazan a su farmacia EPS sin
               saber si el medicamento que necesitan está disponible. FarmaSync
               elimina esa incertidumbre y las barreras entre tú y tus
@@ -197,7 +197,7 @@ export default function Propuesta() {
 
             <div
               aria-hidden="true"
-              className="mt-6 flex items-center gap-3"
+              className="mt-5 flex items-center gap-3"
             >
               <div className="h-[5px] w-11 rounded-full bg-gradient-to-r from-[#0646DC] to-[#2D9BF0]" />
               <div className="h-2 w-2 rounded-full bg-[#BFD9F7]" />
@@ -222,7 +222,7 @@ export default function Propuesta() {
                 LISTA DE TARJETAS
             ===================================== */}
 
-            <ol className="flex flex-col gap-[22px]">
+            <ol className="flex flex-col gap-4">
               {STEPS.map((step, index) => {
                 const Icon = step.icon;
 
@@ -256,7 +256,7 @@ export default function Propuesta() {
                     ===================================== */}
 
                     <motion.div
-                      className="flex min-w-0 flex-1 items-start gap-3 rounded-[22px] border border-[#DCE9F8] bg-white/95 p-3.5 shadow-[0_10px_26px_rgba(25,70,150,0.08)] transition-shadow duration-300 group-hover:shadow-[0_14px_30px_rgba(25,70,150,0.14)] sm:gap-4 sm:p-5"
+                      className="flex min-w-0 flex-1 items-start gap-3 rounded-[22px] border border-[#DCE9F8] bg-white/95 p-3 shadow-[0_10px_26px_rgba(25,70,150,0.08)] transition-shadow duration-300 group-hover:shadow-[0_14px_30px_rgba(25,70,150,0.14)] sm:gap-4 sm:p-4"
                       whileHover={{ y: -3 }}
                       transition={{ duration: 0.25 }}
                     >
@@ -266,9 +266,9 @@ export default function Propuesta() {
 
                       <div
                         aria-hidden="true"
-                        className="hidden h-[54px] w-[54px] shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#E8F3FF] to-[#CFE5FF] text-[#0869EF] sm:flex"
+                        className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#E8F3FF] to-[#CFE5FF] text-[#0869EF] sm:flex"
                       >
-                        <Icon size={27} strokeWidth={2.2} />
+                        <Icon size={22} strokeWidth={2.2} />
                       </div>
 
                       {/* =====================================
@@ -290,7 +290,7 @@ export default function Propuesta() {
 
                         {/* Título de la tarjeta */}
                         <h3
-                          className={`${titleFont.className} mt-1 text-[1.125rem] font-[800] leading-snug text-[#14285B] sm:text-[1.3125rem]`}
+                          className={`${titleFont.className} mt-1 text-base font-[800] leading-snug text-[#14285B] sm:text-lg`}
                         >
                           {step.title}
                         </h3>
