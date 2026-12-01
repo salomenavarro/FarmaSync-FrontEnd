@@ -94,6 +94,28 @@ function MedicalCross({
   );
 }
 
+function Waves() {
+  return (
+    <svg
+      viewBox="0 0 1440 160"
+      preserveAspectRatio="none"
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-x-0 bottom-0 h-[105px] w-full sm:h-[125px]"
+    >
+      <path
+        d="M0 65C240 15 460 30 720 72C980 114 1210 88 1440 38V160H0Z"
+        fill="#A9D3FF"
+        fillOpacity="0.65"
+      />
+      <path
+        d="M0 105C270 65 490 88 750 114C1010 140 1230 115 1440 78V160H0Z"
+        fill="#69AEF5"
+        fillOpacity="0.45"
+      />
+    </svg>
+  );
+}
+
 function initials(name: string) {
   return name
     .split(" ")
@@ -146,18 +168,19 @@ export default function PruebaSocial() {
       <section
         id="prueba_social"
         aria-labelledby="voces-title"
-        className="relative isolate overflow-hidden bg-white px-5 py-16 sm:px-8 sm:py-20 lg:px-12 lg:py-24"
+        className="landing-section-min-height relative isolate overflow-hidden bg-white px-5 py-12 sm:px-8 sm:py-14 lg:px-12"
       >
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 -z-10 overflow-hidden"
+          className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
         >
           <div className="absolute -left-40 -top-32 h-[360px] w-[460px] rounded-full bg-[#DCEBFF]/70 blur-3xl" />
           <div className="absolute -right-32 bottom-10 h-[320px] w-[320px] rounded-full bg-[#BFE0FF]/50 blur-3xl" />
+          <Waves />
         </div>
 
-        <div className="mx-auto w-full max-w-[1280px]">
-          <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:gap-14">
+        <div className="relative z-10 mx-auto w-full max-w-[1280px]">
+          <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:gap-10">
             {/* Izquierda: título + selector */}
             <div>
               <p className="flex items-center gap-3 text-xs font-bold uppercase tracking-[0.04em] text-[#0646DC] sm:text-[0.8125rem]">
@@ -170,7 +193,7 @@ export default function PruebaSocial() {
 
               <h2
                 id="voces-title"
-                className={`${titleFont.className} mt-5 max-w-[520px] text-[clamp(1.95rem,2.95vw,2.95rem)] font-[800] leading-[1.17] tracking-[-0.025em] text-[#14285B]`}
+                className={`${titleFont.className} mt-3 max-w-[520px] text-[clamp(1.75rem,2.2vw,2.25rem)] font-[800] leading-[1.15] tracking-[-0.025em] text-[#14285B]`}
               >
                 Menos filas, más{" "}
                 <span className="mt-1 inline-block rounded-[10px] bg-gradient-to-r from-[#0646DC] via-[#0869EF] to-[#2D9BF0] px-2.5 pb-1 pt-0.5 text-white shadow-[0_8px_22px_rgba(0,90,220,0.18)]">
@@ -178,12 +201,12 @@ export default function PruebaSocial() {
                 </span>
               </h2>
 
-              <p className="mt-5 max-w-[500px] text-[0.9375rem] leading-[1.75] text-[#4A5B78] sm:text-base">
+              <p className="mt-3 max-w-[500px] text-[0.9375rem] leading-[1.55] text-[#4A5B78] sm:text-base">
                 Pacientes y farmacias cuentan cómo cambia su día a día. Elige
                 una voz para leer su experiencia.
               </p>
 
-              <ul className="mt-8 flex flex-col gap-3">
+              <ul className="mt-4 flex flex-col gap-2 lg:mt-2">
                 {VOICES.map((v) => {
                   const isActive = v.id === activeId;
                   return (
@@ -192,7 +215,7 @@ export default function PruebaSocial() {
                         type="button"
                         onClick={() => setActiveId(v.id)}
                         aria-pressed={isActive}
-                        className={`group flex w-full items-center gap-3.5 rounded-[22px] border bg-white/95 p-3.5 text-left transition-all duration-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0646DC] sm:p-4 ${
+                        className={`group flex w-full items-center gap-2.5 rounded-[22px] border bg-white/95 p-2.5 text-left transition-all duration-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0646DC] sm:p-2.5 ${
                           isActive
                             ? "border-[#0646DC]/50 shadow-[0_14px_30px_rgba(25,70,150,0.16)]"
                             : "border-[#DCE9F8] shadow-[0_10px_26px_rgba(25,70,150,0.06)] hover:-translate-y-0.5 hover:shadow-[0_14px_30px_rgba(25,70,150,0.12)]"
@@ -200,7 +223,7 @@ export default function PruebaSocial() {
                       >
                         <span
                           aria-hidden="true"
-                          className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-sm font-extrabold transition-colors duration-300 ${
+                          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-extrabold transition-colors duration-300 ${
                             isActive
                               ? "bg-[#0646DC] text-white"
                               : "bg-gradient-to-br from-[#E8F3FF] to-[#CFE5FF] text-[#0646DC]"
@@ -236,7 +259,7 @@ export default function PruebaSocial() {
 
             {/* Derecha: testimonio destacado */}
             <div className="relative">
-              <div className="relative min-h-[340px] overflow-hidden rounded-[28px] bg-gradient-to-br from-[#0646DC] via-[#0869EF] to-[#2D9BF0] p-7 text-white shadow-[0_24px_50px_rgba(8,70,200,0.28)] sm:p-10">
+              <div className="relative min-h-[300px] overflow-hidden rounded-[28px] bg-gradient-to-br from-[#0646DC] via-[#0869EF] to-[#2D9BF0] p-6 text-white shadow-[0_24px_50px_rgba(8,70,200,0.28)] sm:p-8">
                 <MedicalCross
                   variant="outline"
                   className="-right-4 -top-4 h-24 w-24 text-white/20"
@@ -246,7 +269,7 @@ export default function PruebaSocial() {
                   className="bottom-6 right-8 hidden h-6 w-6 text-white/25 sm:block"
                 />
                 <Quote
-                  size={44}
+                  size={38}
                   aria-hidden="true"
                   className="relative text-white/40"
                 />
@@ -261,15 +284,15 @@ export default function PruebaSocial() {
                     className="relative mt-4"
                   >
                     <blockquote
-                      className={`${titleFont.className} text-[clamp(1.25rem,2vw,1.75rem)] font-[800] leading-snug tracking-[-0.015em]`}
+                      className={`${titleFont.className} text-[clamp(1.125rem,1.7vw,1.5rem)] font-[800] leading-snug tracking-[-0.015em]`}
                     >
                       {voice.quote}
                     </blockquote>
 
-                    <figcaption className="mt-8 flex flex-wrap items-center gap-4">
+                    <figcaption className="mt-6 flex flex-wrap items-center gap-3">
                       <span
                         aria-hidden="true"
-                        className="flex h-12 w-12 items-center justify-center rounded-full bg-white text-sm font-extrabold text-[#0646DC]"
+                        className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-sm font-extrabold text-[#0646DC]"
                       >
                         {initials(voice.name)}
                       </span>
@@ -293,21 +316,21 @@ export default function PruebaSocial() {
           </div>
 
           {/* Metas del proyecto */}
-          <div className="mt-16 sm:mt-20">
+          <div className="mt-6 sm:mt-8 lg:mt-2">
             <h3
-              className={`${titleFont.className} text-xl font-[800] text-[#14285B] sm:text-2xl`}
+              className={`${titleFont.className} text-base font-[800] text-[#14285B] sm:text-lg`}
             >
               Las metas que nos guían
             </h3>
 
-            <ul className="mt-6 grid gap-4 sm:grid-cols-3 sm:gap-5">
+            <ul className="mt-1 grid gap-2 sm:grid-cols-3 sm:gap-3">
               {GOALS.map((g) => (
                 <li
                   key={g.text}
-                  className="rounded-[22px] border border-[#DCE9F8] bg-white/95 p-5 shadow-[0_10px_26px_rgba(25,70,150,0.08)] sm:p-6"
+                  className="rounded-[22px] border border-[#DCE9F8] bg-white/95 p-2.5 sm:p-3 shadow-[0_10px_26px_rgba(25,70,150,0.08)]"
                 >
                   <p
-                    className={`${titleFont.className} bg-gradient-to-r from-[#0646DC] to-[#2D9BF0] bg-clip-text text-5xl font-[900] tracking-[-0.03em] text-transparent`}
+                    className={`${titleFont.className} bg-gradient-to-r from-[#0646DC] to-[#2D9BF0] bg-clip-text text-3xl font-[900] tracking-[-0.03em] text-transparent`}
                   >
                     <Counter value={g.value} suffix={g.suffix} />
                   </p>
