@@ -222,7 +222,7 @@ export default function ReservasContent({
     filtros.busqueda.trim() !== "" || filtros.estado !== "TODAS";
 
   return (
-    <div className="space-y-5">
+    <div className="mx-auto min-h-full min-w-0 w-full max-w-[1800px] space-y-3 bg-[#F5F9FF] p-3">
       <ReservasHeader />
 
       {feedbackBanner && (
