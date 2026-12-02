@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import {
   CalendarDays,
@@ -12,6 +13,7 @@ import {
   MapPin,
   Pill,
   Ticket,
+  AlertTriangle,
   UserRound,
   X,
 } from "lucide-react";
@@ -160,6 +162,25 @@ export default function CrearReservaModal({
   );
 
   const crearReservaMutation = useCrearReserva();
+
+  const { data: estadoPerfil } = useQuery<{
+    perfilCompletoParaReservar: boolean;
+    tieneVerificacionPendiente: boolean;
+    camposFaltantes: string[];
+  }>({
+    queryKey: ["users", "me", "requisitos-reserva"],
+    queryFn: async () => {
+      const res = await apiClient.get("/users/me");
+      return res.data;
+    },
+    enabled: isOpen,
+    retry: false,
+  });
+
+  const perfilBloqueado =
+    estadoPerfil !== undefined &&
+    (!estadoPerfil.perfilCompletoParaReservar ||
+      estadoPerfil.tieneVerificacionPendiente);
 
   const { data: dependientes = [] } = useQuery<DependienteOpcion[]>({
     queryKey: ["grupo-familiar", "dependientes-reserva"],
@@ -377,7 +398,47 @@ export default function CrearReservaModal({
       </header>
 
       <div className="p-5 sm:p-6">
-        {reservaConfirmada ? (
+        {perfilBloqueado ? (
+          <div className="space-y-4 text-center">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-100 text-amber-700">
+              <AlertTriangle size={30} aria-hidden="true" />
+            </div>
+
+            <div>
+              <h3 className="text-lg font-extrabold text-[#14285B]">
+                {estadoPerfil?.tieneVerificacionPendiente
+                  ? "Verificación de perfil pendiente"
+                  : "Completa tus datos obligatorios"}
+              </h3>
+              <p className="mt-1.5 text-xs leading-relaxed text-[#475569]">
+                {estadoPerfil?.tieneVerificacionPendiente
+                  ? "Tienes una actualización de datos pendiente por confirmar. Revisa tu correo y haz clic en el enlace de verificación antes de pedir medicamentos."
+                  : `Necesitas llenar tus datos obligatorios (${
+                      estadoPerfil?.camposFaltantes?.join(", ") ||
+                      "nombre completo, documento de identidad válido, teléfono y correo"
+                    }) en Mi perfil para poder pedir medicamentos.`}
+              </p>
+            </div>
+
+            <div className="flex flex-col-reverse gap-2.5 pt-2 sm:flex-row sm:justify-center">
+              <button
+                type="button"
+                onClick={onCerrar}
+                className="cursor-pointer rounded-xl border border-[#DCE4EF] bg-white px-4 py-2.5 text-xs font-bold text-[#475569] hover:bg-[#F1F5F9]"
+              >
+                Cerrar
+              </button>
+
+              <Link
+                href="/perfil"
+                onClick={onCerrar}
+                className="inline-flex items-center justify-center rounded-xl bg-[#0755D8] px-5 py-2.5 text-xs font-bold text-white transition-colors hover:bg-[#0646B3]"
+              >
+                Ir a Mi perfil
+              </Link>
+            </div>
+          </div>
+        ) : reservaConfirmada ? (
           <div className="space-y-4 text-center">
             <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#E6F7EF] text-[#047857]">
               <CheckCircle2 size={30} aria-hidden="true" />
