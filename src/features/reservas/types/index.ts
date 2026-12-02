@@ -41,6 +41,7 @@ export interface Reserva {
   id: number;
   codigo: string;
   codigoQr?: string;
+  qrUsadoAt?: string | null;
   numeroOrdenMedica?: string;
   prorrogaSolicitada?: boolean;
   medicamento: MedicamentoReserva;

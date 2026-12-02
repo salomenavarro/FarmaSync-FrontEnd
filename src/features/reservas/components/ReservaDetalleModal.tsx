@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { QRCodeSVG } from "qrcode.react";
 
 import {
   X,
@@ -16,6 +17,7 @@ import {
   Ticket,
   CircleAlert,
   FileText,
+  ShieldCheck,
 } from "lucide-react";
 
 import ReservaStatusBadge from "./ReservaStatusBadge";
@@ -50,13 +52,17 @@ export default function ReservaDetalleModal({
   const [copiado, setCopiado] = useState(false);
   const [errorCopia, setErrorCopia] = useState(false);
 
+  const estadosVigentes = ["ACTIVA", "LISTA_PARA_RETIRO"];
+
   const estado =
-    reserva.estado === "ACTIVA" &&
+    estadosVigentes.includes(reserva.estado) &&
     new Date(reserva.fechaVencimiento).getTime() <= ahora
       ? "VENCIDA"
       : reserva.estado;
 
-  const esActiva = estado === "ACTIVA";
+  const esActiva = estadosVigentes.includes(estado);
+  const qrYaUsado = Boolean(reserva.qrUsadoAt);
+  const puedeMostrarQr = esActiva && Boolean(reserva.codigoQr) && !qrYaUsado;
 
   const mostrarCodigo = modo === "codigo" && esActiva;
 
@@ -111,7 +117,6 @@ export default function ReservaDetalleModal({
       {/* ENCABEZADO DEL MODAL */}
       <header className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-[#E0E8F3] bg-white px-5 py-4 sm:px-6">
         <div className="flex items-center gap-3">
-
           <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#E8F1FF] text-[#0755D8]">
             {mostrarCodigo ? (
               <Ticket size={23} aria-hidden="true" />
@@ -126,7 +131,7 @@ export default function ReservaDetalleModal({
               className="text-lg font-bold text-[#14285B]"
             >
               {mostrarCodigo
-                ? "Código de reserva"
+                ? "Código QR de retiro"
                 : "Detalles de la reserva"}
             </h2>
 
@@ -148,17 +153,11 @@ export default function ReservaDetalleModal({
 
       {/* CONTENIDO */}
       <div className="space-y-5 p-5 sm:p-6">
-
         {/* INFORMACIÓN DEL MEDICAMENTO */}
         <section className="rounded-2xl border border-[#D6E5FF] bg-[#F5F9FF] p-4">
           <div className="flex flex-wrap items-start gap-3">
-
             <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#E8F1FF] text-[#0755D8]">
-              <Pill
-                size={28}
-                strokeWidth={1.8}
-                aria-hidden="true"
-              />
+              <Pill size={28} strokeWidth={1.8} aria-hidden="true" />
             </div>
 
             <div className="min-w-0 flex-1">
@@ -187,13 +186,11 @@ export default function ReservaDetalleModal({
           </div>
         </section>
 
-        {/* CÓDIGO DE RESERVA */}
+        {/* CÓDIGO DE RESERVA Y QR ÚNICO */}
         {esActiva && (
           <section
             className={`rounded-2xl border border-[#D6E5FF] p-5 text-center ${
-              mostrarCodigo
-                ? "bg-[#E8F1FF]"
-                : "bg-[#F5F9FF]"
+              mostrarCodigo ? "bg-[#E8F1FF]" : "bg-[#F5F9FF]"
             }`}
           >
             <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-white text-[#0755D8] shadow-sm">
@@ -208,19 +205,35 @@ export default function ReservaDetalleModal({
               {reserva.codigo}
             </p>
 
-            {reserva.codigoQr && (
-              <div className="mx-auto mt-3 max-w-full rounded-xl border border-[#D6E5FF] bg-white px-3 py-2 text-left">
-                <p className="text-[11px] font-bold text-[#475569]">
-                  Referencia QR
-                </p>
-                <p className="mt-0.5 break-all font-mono text-[11px] text-[#64748B]">
-                  {reserva.codigoQr}
-                </p>
+            {puedeMostrarQr && reserva.codigoQr ? (
+              <div className="mx-auto mt-4 flex flex-col items-center rounded-2xl border border-[#D6E5FF] bg-white p-4 shadow-sm">
+                <div className="rounded-xl bg-white p-2">
+                  <QRCodeSVG
+                    value={reserva.codigoQr}
+                    size={184}
+                    level="M"
+                    bgColor="#FFFFFF"
+                    fgColor="#14285B"
+                  />
+                </div>
+                <span className="mt-2.5 inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#0755D8]">
+                  <ShieldCheck size={14} aria-hidden="true" />
+                  Código QR único de un solo uso
+                </span>
               </div>
-            )}
+            ) : qrYaUsado ? (
+              <div className="mx-auto mt-3 max-w-md rounded-xl border border-[#FDE68A] bg-[#FFFBEB] px-3.5 py-2.5 text-xs font-semibold text-[#B45309]">
+                Este código QR ya fue utilizado
+                {reserva.qrUsadoAt
+                  ? ` el ${formatearFecha(reserva.qrUsadoAt)}`
+                  : ""}
+                .
+              </div>
+            ) : null}
 
-            <p className="mt-2 text-xs leading-relaxed text-[#64748B]">
-              Presenta este código al retirar tu medicamento en la sede seleccionada.
+            <p className="mt-3 text-xs leading-relaxed text-[#64748B]">
+              Presenta este código QR o código de reserva en ventanilla para
+              retirar tu medicamento. El QR se invalida tras su primer uso.
             </p>
 
             <button
@@ -241,10 +254,7 @@ export default function ReservaDetalleModal({
               {copiado ? "Código copiado" : "Copiar código"}
             </button>
 
-            <p
-              role="status"
-              className="sr-only"
-            >
+            <p role="status" className="sr-only">
               {copiado ? "Código copiado al portapapeles" : ""}
             </p>
 
@@ -253,8 +263,8 @@ export default function ReservaDetalleModal({
                 role="alert"
                 className="mt-3 text-xs font-medium text-[#B91C1C]"
               >
-                No se pudo copiar el código. Puedes
-                seleccionarlo y copiarlo manualmente.
+                No se pudo copiar el código. Puedes seleccionarlo y copiarlo
+                manualmente.
               </p>
             )}
           </section>
@@ -263,46 +273,28 @@ export default function ReservaDetalleModal({
         {/* INFORMACIÓN DE LA SEDE */}
         <section>
           <h3 className="mb-3 flex items-center gap-2 text-sm font-bold text-[#14285B]">
-            <MapPin
-              size={19}
-              className="text-[#0755D8]"
-              aria-hidden="true"
-            />
-
+            <MapPin size={19} className="text-[#0755D8]" aria-hidden="true" />
             Sede de farmacia
           </h3>
 
           <div className="space-y-3 rounded-2xl border border-[#E0E8F3] p-4">
-
             <div>
-              <p className="text-xs text-[#64748B]">
-                Nombre de la sede
-              </p>
-
-              <p className="mt-1 text-sm font-semibold">
-                {reserva.sede.nombre}
-              </p>
+              <p className="text-xs text-[#64748B]">Nombre de la sede</p>
+              <p className="mt-1 text-sm font-semibold">{reserva.sede.nombre}</p>
             </div>
 
             {reserva.sede.direccion && (
               <div>
-                <p className="text-xs text-[#64748B]">
-                  Dirección
-                </p>
-
+                <p className="text-xs text-[#64748B]">Dirección</p>
                 <p className="mt-1 text-sm font-semibold">
-                  {reserva.sede.direccion},{" "}
-                  {reserva.sede.ciudad}
+                  {reserva.sede.direccion}, {reserva.sede.ciudad}
                 </p>
               </div>
             )}
 
             {reserva.sede.horario && (
               <div>
-                <p className="text-xs text-[#64748B]">
-                  Horario de atención
-                </p>
-
+                <p className="text-xs text-[#64748B]">Horario de atención</p>
                 <p className="mt-1 text-sm font-semibold">
                   {reserva.sede.horario}
                 </p>
@@ -319,12 +311,10 @@ export default function ReservaDetalleModal({
               className="text-[#0755D8]"
               aria-hidden="true"
             />
-
             Paciente beneficiario
           </h3>
 
           <div className="flex items-center gap-3 rounded-2xl border border-[#E0E8F3] p-4">
-
             <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#E8F1FF] text-[#0755D8]">
               <UserRound size={22} aria-hidden="true" />
             </div>
@@ -351,41 +341,31 @@ export default function ReservaDetalleModal({
               className="text-[#0755D8]"
               aria-hidden="true"
             />
-
             Fechas de la reserva
           </h3>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-
             <div className="rounded-xl border border-[#E0E8F3] bg-[#F8FAFD] p-3">
-              <p className="text-xs text-[#64748B]">
-                Fecha de creación
-              </p>
-
+              <p className="text-xs text-[#64748B]">Fecha de creación</p>
               <p className="mt-1.5 text-sm font-semibold">
                 {formatearFecha(reserva.fechaCreacion)}
               </p>
             </div>
 
             <div className="rounded-xl border border-[#E0E8F3] bg-[#F8FAFD] p-3">
-              <p className="text-xs text-[#64748B]">
-                Fecha de retiro
-              </p>
-
+              <p className="text-xs text-[#64748B]">Fecha de retiro</p>
               <p className="mt-1.5 text-sm font-semibold">
                 {formatearFecha(reserva.fechaRetiro)}
               </p>
             </div>
 
             <div className="rounded-xl border border-[#E0E8F3] bg-[#F8FAFD] p-3 sm:col-span-2">
-
               <div className="flex items-center gap-2">
                 <Clock
                   size={16}
                   className="text-[#B45309]"
                   aria-hidden="true"
                 />
-
                 <p className="text-xs text-[#64748B]">
                   Fecha límite de retiro
                   {reserva.prorrogaSolicitada
@@ -404,7 +384,6 @@ export default function ReservaDetalleModal({
                 <p className="text-xs font-medium text-[#047857]">
                   Fecha de entrega
                 </p>
-
                 <p className="mt-1.5 text-sm font-semibold text-[#047857]">
                   {formatearFecha(reserva.fechaEntrega)}
                 </p>
@@ -416,7 +395,6 @@ export default function ReservaDetalleModal({
                 <p className="text-xs font-medium text-[#B91C1C]">
                   Fecha de cancelación
                 </p>
-
                 <p className="mt-1.5 text-sm font-semibold text-[#B91C1C]">
                   {formatearFecha(reserva.fechaCancelacion)}
                 </p>
@@ -426,32 +404,28 @@ export default function ReservaDetalleModal({
         </section>
 
         {/* MOTIVO DE CANCELACIÓN */}
-        {estado === "CANCELADA" &&
-          reserva.motivoCancelacion && (
-            <section className="rounded-xl border border-[#FADADA] bg-[#FEECEC] p-4">
+        {estado === "CANCELADA" && reserva.motivoCancelacion && (
+          <section className="rounded-xl border border-[#FADADA] bg-[#FEECEC] p-4">
+            <div className="flex items-center gap-2">
+              <CircleAlert
+                size={18}
+                className="text-[#B91C1C]"
+                aria-hidden="true"
+              />
+              <h3 className="text-sm font-bold text-[#B91C1C]">
+                Motivo de cancelación
+              </h3>
+            </div>
 
-              <div className="flex items-center gap-2">
-                <CircleAlert
-                  size={18}
-                  className="text-[#B91C1C]"
-                  aria-hidden="true"
-                />
-
-                <h3 className="text-sm font-bold text-[#B91C1C]">
-                  Motivo de cancelación
-                </h3>
-              </div>
-
-              <p className="mt-2 break-words text-sm leading-relaxed text-[#B91C1C]">
-                {reserva.motivoCancelacion}
-              </p>
-            </section>
-          )}
+            <p className="mt-2 break-words text-sm leading-relaxed text-[#B91C1C]">
+              {reserva.motivoCancelacion}
+            </p>
+          </section>
+        )}
 
         {/* RECORDATORIO PARA RESERVAS ACTIVAS */}
         {esActiva && (
           <section className="flex items-start gap-3 rounded-xl border border-[#D6E5FF] bg-[#E8F1FF] p-4">
-
             <CalendarClock
               size={21}
               className="mt-0.5 shrink-0 text-[#0755D8]"
@@ -462,12 +436,10 @@ export default function ReservaDetalleModal({
               <h3 className="text-sm font-bold text-[#0755D8]">
                 Recuerda reclamar tu medicamento
               </h3>
-
               <p className="mt-1 text-xs leading-relaxed text-[#475569]">
-                Acude a la sede seleccionada antes de
-                que finalice el plazo de retiro. Puedes solicitar
-                una prórroga única de 24 horas si lo necesitas o
-                cancelar con mínimo 1 hora de anticipación.
+                Acude a la sede seleccionada antes de que finalice el plazo de
+                retiro. Puedes solicitar una prórroga única de 24 horas si lo
+                necesitas o cancelar con mínimo 1 hora de anticipación.
               </p>
             </div>
           </section>
@@ -476,7 +448,6 @@ export default function ReservaDetalleModal({
 
       {/* PIE DEL MODAL */}
       <footer className="sticky bottom-0 flex justify-end border-t border-[#E0E8F3] bg-white px-5 py-4 sm:px-6">
-
         <button
           type="button"
           onClick={onCerrar}

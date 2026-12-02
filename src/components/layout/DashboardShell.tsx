@@ -24,6 +24,7 @@ import type { ReactNode } from "react";
 
 import LogoutButton from "@/features/auth/components/LogoutButton";
 import SidebarWaves from "@/components/layout/SidebarWaves";
+import { construirUrlSoporteWhatsApp } from "@/lib/soporte-whatsapp";
 
 // =========================================================
 // FUENTE
@@ -257,10 +258,15 @@ function NavigationItems({
 // =========================================================
 
 function HelpCard({
+  nombrePaciente,
   onNavigate,
 }: {
+  nombrePaciente?: string;
   onNavigate?: () => void;
 }) {
+  const urlSoporte = construirUrlSoporteWhatsApp({ nombrePaciente });
+  const esEnlaceExterno = urlSoporte.startsWith("https://");
+
   return (
     <div
       className="
@@ -292,22 +298,43 @@ function HelpCard({
         Estamos aquí para ayudarte.
       </p>
 
-      <Link
-        href="/soporte"
-        onClick={onNavigate}
-        className={`
-          mt-3 flex w-full
-          items-center justify-center
-          rounded-full
-          bg-white px-3 py-2
-          text-xs font-bold
-          text-[#0755D8]
-          transition hover:bg-[#E5F1FF]
-          ${FOCUS}
-        `}
-      >
-        Contactar soporte
-      </Link>
+      {esEnlaceExterno ? (
+        <a
+          href={urlSoporte}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={onNavigate}
+          className={`
+            mt-3 flex w-full
+            items-center justify-center
+            rounded-full
+            bg-white px-3 py-2
+            text-xs font-bold
+            text-[#0755D8]
+            transition hover:bg-[#E5F1FF]
+            ${FOCUS}
+          `}
+        >
+          Contactar soporte
+        </a>
+      ) : (
+        <Link
+          href={urlSoporte}
+          onClick={onNavigate}
+          className={`
+            mt-3 flex w-full
+            items-center justify-center
+            rounded-full
+            bg-white px-3 py-2
+            text-xs font-bold
+            text-[#0755D8]
+            transition hover:bg-[#E5F1FF]
+            ${FOCUS}
+          `}
+        >
+          Contactar soporte
+        </Link>
+      )}
     </div>
   );
 }
@@ -390,7 +417,7 @@ function Sidebar({ name }: { name: string }) {
       {/* SECCIÓN INFERIOR */}
 
       <div className="mt-3 shrink-0 border-t border-white/15 pt-3">
-        <HelpCard />
+        <HelpCard nombrePaciente={name} />
 
         {/* USUARIO */}
 
@@ -534,7 +561,7 @@ function MobileBar({ name }: { name: string }) {
 
         {/* TARJETA DE SOPORTE */}
 
-        <HelpCard onNavigate={closeMenu} />
+        <HelpCard nombrePaciente={name} onNavigate={closeMenu} />
 
         {/* PERFIL DEL PACIENTE */}
 

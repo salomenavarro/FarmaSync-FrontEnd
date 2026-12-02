@@ -26,6 +26,9 @@ interface ReservaApiResponse {
   codigoReserva?: string;
   codigo?: string;
   codigoQr?: string;
+  codigo_qr?: string;
+  qrUsadoAt?: string | null;
+  qr_usado_en?: string | null;
   numeroOrdenMedica?: string;
   prorrogaSolicitada?: boolean;
   estado: string;
@@ -125,7 +128,8 @@ export function mapearReservaDesdeApi(raw: ReservaApiResponse): Reserva {
   return {
     id: raw.id,
     codigo: raw.codigoReserva || raw.codigo || `FS-${raw.id}`,
-    codigoQr: raw.codigoQr,
+    codigoQr: raw.codigoQr ?? raw.codigo_qr,
+    qrUsadoAt: raw.qrUsadoAt ?? raw.qr_usado_en ?? null,
     numeroOrdenMedica: raw.numeroOrdenMedica,
     prorrogaSolicitada: Boolean(raw.prorrogaSolicitada),
     medicamento: {

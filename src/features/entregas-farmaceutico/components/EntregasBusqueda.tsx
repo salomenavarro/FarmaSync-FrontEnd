@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 
@@ -11,6 +12,7 @@ import {
   Info,
   AlertCircle,
   Loader2,
+  Camera,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -22,27 +24,21 @@ import {
 
 import type { EstadoBusquedaEntrega } from "../types";
 
-// =========================================================
-// PROPIEDADES DEL COMPONENTE
-// =========================================================
-
 interface EntregasBusquedaProps {
   codigoBuscado: string;
   estadoBusqueda: EstadoBusquedaEntrega;
   cargando: boolean;
   buscarReserva: (codigo: string) => void;
+  validarYConsumirQr: (qrData: string) => Promise<void> | void;
   limpiarBusqueda: () => void;
 }
-
-// =========================================================
-// COMPONENTE PRINCIPAL
-// =========================================================
 
 export default function EntregasBusqueda({
   codigoBuscado,
   estadoBusqueda,
   cargando,
   buscarReserva,
+  validarYConsumirQr,
   limpiarBusqueda,
 }: EntregasBusquedaProps) {
   const {
@@ -57,26 +53,114 @@ export default function EntregasBusqueda({
     },
   });
 
-  const buscando =
-    cargando || estadoBusqueda === "BUSCANDO";
+  const [mostrarPanelQr, setMostrarPanelQr] = useState(false);
+  const [qrPayload, setQrPayload] = useState("");
+  const [camaraActiva, setCamaraActiva] = useState(false);
+  const [avisoQr, setAvisoQr] = useState<string | null>(null);
 
-  // =========================================================
-  // ENVÍO DEL FORMULARIO
-  // =========================================================
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const intervalRef = useRef<number | null>(null);
+
+  const buscando = cargando || estadoBusqueda === "BUSCANDO";
+
+  const detenerCamara = () => {
+    if (intervalRef.current !== null) {
+      window.clearInterval(intervalRef.current);
+      intervalRef.current = null;
+    }
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
+    }
+    setCamaraActiva(false);
+  };
+
+  useEffect(() => {
+    return () => {
+      detenerCamara();
+    };
+  }, []);
+
+  const iniciarCamaraQr = async () => {
+    setAvisoQr(null);
+    setMostrarPanelQr(true);
+
+    const BarcodeDetectorClass = (
+      window as unknown as {
+        BarcodeDetector?: new (opts?: { formats?: string[] }) => {
+          detect: (
+            source: HTMLVideoElement,
+          ) => Promise<Array<{ rawValue?: string }>>;
+        };
+      }
+    ).BarcodeDetector;
+
+    if (
+      !BarcodeDetectorClass ||
+      typeof navigator === "undefined" ||
+      !navigator.mediaDevices?.getUserMedia
+    ) {
+      setAvisoQr(
+        "La lectura directa por cámara no está disponible en este navegador; pega o ingresa el código QR en el campo superior.",
+      );
+      return;
+    }
+
+    try {
+      detenerCamara();
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: "environment" },
+      });
+      streamRef.current = stream;
+      setCamaraActiva(true);
+
+      window.setTimeout(async () => {
+        if (!videoRef.current || !streamRef.current) return;
+        videoRef.current.srcObject = streamRef.current;
+        await videoRef.current.play();
+
+        const detector = new BarcodeDetectorClass({ formats: ["qr_code"] });
+
+        intervalRef.current = window.setInterval(async () => {
+          if (!videoRef.current || !streamRef.current) return;
+          try {
+            const codigos = await detector.detect(videoRef.current);
+            const detectado = codigos[0]?.rawValue?.trim();
+            if (detectado) {
+              detenerCamara();
+              setQrPayload(detectado);
+              await validarYConsumirQr(detectado);
+            }
+          } catch {
+            // Ignora frames sin QR detectado
+          }
+        }, 350);
+      }, 100);
+    } catch {
+      setAvisoQr(
+        "No se pudo acceder a la cámara; puedes pegar el contenido del QR para validarlo.",
+      );
+    }
+  };
+
+  async function manejarValidarQrSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setAvisoQr(null);
+    detenerCamara();
+    await validarYConsumirQr(qrPayload);
+  }
 
   function onSubmit(data: BuscarReservaFormData) {
+    detenerCamara();
     buscarReserva(data.codigo);
   }
 
-  // =========================================================
-  // LIMPIAR FORMULARIO
-  // =========================================================
-
   function manejarLimpiar() {
-    reset({
-      codigo: "",
-    });
-
+    detenerCamara();
+    setQrPayload("");
+    setAvisoQr(null);
+    reset({ codigo: "" });
     limpiarBusqueda();
   }
 
@@ -85,15 +169,9 @@ export default function EntregasBusqueda({
       aria-labelledby="buscar-reserva-titulo"
       className="min-w-0 rounded-[22px] border border-[#DCE9F8] bg-white p-4 shadow-[0_3px_12px_rgba(20,40,91,0.04)] sm:p-5"
     >
-      {/* ENCABEZADO */}
-
       <div className="flex items-start gap-3">
         <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#E8F1FF] text-[#0755D8]">
-          <ScanLine
-            size={23}
-            strokeWidth={1.8}
-            aria-hidden="true"
-          />
+          <ScanLine size={23} strokeWidth={1.8} aria-hidden="true" />
         </div>
 
         <div className="min-w-0">
@@ -105,19 +183,13 @@ export default function EntregasBusqueda({
           </h2>
 
           <p className="mt-1 text-xs leading-relaxed text-[#64748B] sm:text-sm">
-            Identifica la reserva del paciente para consultar
-            la información de la entrega.
+            Identifica la reserva del paciente para consultar la información de
+            la entrega o validar su código QR único.
           </p>
         </div>
       </div>
 
-      {/* FORMULARIO DE BÚSQUEDA */}
-
-      <form
-        onSubmit={handleSubmit(onSubmit)}
-        className="mt-5"
-        noValidate
-      >
+      <form onSubmit={handleSubmit(onSubmit)} className="mt-5" noValidate>
         <label
           htmlFor="codigo-reserva"
           className="mb-2 block text-sm font-semibold text-[#14285B]"
@@ -126,9 +198,6 @@ export default function EntregasBusqueda({
         </label>
 
         <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
-
-          {/* CAMPO DE BÚSQUEDA */}
-
           <div className="min-w-0 flex-1">
             <div className="relative">
               <Search
@@ -147,15 +216,11 @@ export default function EntregasBusqueda({
                 disabled={buscando}
                 aria-invalid={!!errors.codigo}
                 aria-describedby={
-                  errors.codigo
-                    ? "codigo-reserva-error"
-                    : undefined
+                  errors.codigo ? "codigo-reserva-error" : undefined
                 }
                 {...register("codigo")}
                 className={`h-12 w-full rounded-xl border bg-[#F8FAFD] pl-11 pr-4 text-sm font-medium text-[#14285B] outline-none transition-colors placeholder:font-normal placeholder:text-[#94A3B8] focus:border-[#0755D8] focus:ring-2 focus:ring-[#0755D8]/15 disabled:opacity-60 ${
-                  errors.codigo
-                    ? "border-red-500"
-                    : "border-[#DCE4EF]"
+                  errors.codigo ? "border-red-500" : "border-[#DCE4EF]"
                 }`}
               />
             </div>
@@ -166,17 +231,11 @@ export default function EntregasBusqueda({
                 role="alert"
                 className="mt-1.5 flex items-center gap-1.5 text-xs text-red-600"
               >
-                <AlertCircle
-                  size={14}
-                  aria-hidden="true"
-                />
-
+                <AlertCircle size={14} aria-hidden="true" />
                 {errors.codigo.message}
               </p>
             )}
           </div>
-
-          {/* BOTÓN BUSCAR */}
 
           <Button
             type="submit"
@@ -184,22 +243,12 @@ export default function EntregasBusqueda({
             className="h-12 shrink-0 gap-2 rounded-xl bg-[#0755D8] px-5 font-semibold text-white hover:bg-[#0648B8]"
           >
             {buscando ? (
-              <Loader2
-                size={18}
-                className="animate-spin"
-                aria-hidden="true"
-              />
+              <Loader2 size={18} className="animate-spin" aria-hidden="true" />
             ) : (
-              <Search
-                size={18}
-                aria-hidden="true"
-              />
+              <Search size={18} aria-hidden="true" />
             )}
-
             {buscando ? "Buscando..." : "Buscar reserva"}
           </Button>
-
-          {/* BOTÓN LIMPIAR */}
 
           <Button
             type="button"
@@ -208,65 +257,119 @@ export default function EntregasBusqueda({
             disabled={buscando}
             className="h-12 shrink-0 gap-2 rounded-xl border-[#DCE4EF] px-4 text-[#475569] hover:bg-[#F1F5F9]"
           >
-            <X
-              size={17}
-              aria-hidden="true"
-            />
-
+            <X size={17} aria-hidden="true" />
             Limpiar
           </Button>
         </div>
       </form>
 
-      {/* SEPARADOR */}
-
       <div className="my-5 flex items-center gap-3">
         <div className="h-px flex-1 bg-[#E2E8F0]" />
-
         <span className="text-xs font-medium text-[#64748B]">
           O utiliza el código QR
         </span>
-
         <div className="h-px flex-1 bg-[#E2E8F0]" />
       </div>
 
-      {/* ESCANEO QR */}
+      <div className="rounded-2xl border border-dashed border-[#BFD3EF] bg-[#F5F9FF] p-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white text-[#0755D8] shadow-sm">
+            <QrCode size={27} strokeWidth={1.7} aria-hidden="true" />
+          </div>
 
-      <div className="flex flex-col gap-3 rounded-2xl border border-dashed border-[#BFD3EF] bg-[#F5F9FF] p-4 sm:flex-row sm:items-center">
-        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white text-[#0755D8] shadow-sm">
-          <QrCode
-            size={27}
-            strokeWidth={1.7}
-            aria-hidden="true"
-          />
+          <div className="min-w-0 flex-1">
+            <h3 className="text-sm font-semibold text-[#14285B]">
+              Validar código QR de un solo uso
+            </h3>
+
+            <p className="mt-1 text-xs leading-relaxed text-[#64748B]">
+              Escanea el QR del paciente o pega su contenido para validar y
+              registrar la entrega.
+            </p>
+          </div>
+
+          <Button
+            type="button"
+            variant="outline"
+            disabled={buscando}
+            onClick={() => void iniciarCamaraQr()}
+            className="h-10 shrink-0 gap-2 rounded-xl border-[#BFD3EF] bg-white text-[#0755D8] hover:bg-[#E8F1FF]"
+          >
+            <ScanLine size={17} aria-hidden="true" />
+            Escanear QR
+          </Button>
         </div>
 
-        <div className="min-w-0 flex-1">
-          <h3 className="text-sm font-semibold text-[#14285B]">
-            Escanear código QR
-          </h3>
+        {mostrarPanelQr && (
+          <form onSubmit={manejarValidarQrSubmit} className="mt-4 space-y-3">
+            {camaraActiva && (
+              <div className="overflow-hidden rounded-xl border border-[#B9C9DE] bg-black p-2">
+                <div className="mb-1.5 flex items-center justify-between text-xs text-white">
+                  <span className="inline-flex items-center gap-1.5 font-semibold">
+                    <Camera size={14} aria-hidden="true" />
+                    Apunta la cámara al código QR...
+                  </span>
+                  <button
+                    type="button"
+                    onClick={detenerCamara}
+                    className="rounded bg-white/15 px-2 py-0.5 text-[11px] font-bold hover:bg-white/25"
+                  >
+                    Cerrar cámara
+                  </button>
+                </div>
+                <video
+                  ref={videoRef}
+                  muted
+                  playsInline
+                  className="h-44 w-full rounded-lg object-cover"
+                />
+              </div>
+            )}
 
-          <p className="mt-1 text-xs leading-relaxed text-[#64748B]">
-            Funcionalidad pendiente de implementación.
-          </p>
-        </div>
+            <div>
+              <label
+                htmlFor="qr-payload-input"
+                className="mb-1 block text-xs font-semibold text-[#14285B]"
+              >
+                Contenido del código QR (JSON de FarmaSync)
+              </label>
+              <input
+                id="qr-payload-input"
+                type="text"
+                value={qrPayload}
+                onChange={(e) => setQrPayload(e.target.value)}
+                placeholder='{"app":"FarmaSync","codigo":"FS-XXXX","token":"..."}'
+                disabled={buscando}
+                className="h-10 w-full rounded-xl border border-[#DCE4EF] bg-white px-3 font-mono text-xs text-[#14285B] outline-none focus:border-[#0755D8]"
+              />
+            </div>
 
-        <Button
-          type="button"
-          variant="outline"
-          disabled
-          className="h-10 shrink-0 gap-2 rounded-xl border-[#BFD3EF] bg-white text-[#0755D8]"
-        >
-          <ScanLine
-            size={17}
-            aria-hidden="true"
-          />
+            {avisoQr && (
+              <p className="text-xs font-medium text-[#475569]">{avisoQr}</p>
+            )}
 
-          Escanear QR
-        </Button>
+<div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  detenerCamara();
+                  setMostrarPanelQr(false);
+                }}
+                className="inline-flex h-9 cursor-pointer items-center justify-center rounded-xl border border-[#DCE4EF] bg-white px-3 text-xs font-semibold text-[#475569] transition-colors hover:bg-[#F1F5F9]"
+              >
+                Ocultar
+              </button>
+              <button
+                type="submit"
+                disabled={buscando || !qrPayload.trim()}
+                className="inline-flex h-9 cursor-pointer items-center justify-center rounded-xl bg-[#0755D8] px-3.5 text-xs font-semibold text-white transition-colors hover:bg-[#0648B8] disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Validar y entregar QR
+              </button>
+            </div>
+          </form>
+        )}
       </div>
-
-      {/* RESERVA NO ENCONTRADA */}
 
       {estadoBusqueda === "NO_ENCONTRADA" && (
         <div
@@ -286,14 +389,12 @@ export default function EntregasBusqueda({
 
             <p className="mt-1 break-all text-xs leading-relaxed text-[#92400E]">
               No encontramos una reserva con el código{" "}
-              <strong>{codigoBuscado}</strong>. Verifica
-              el código e inténtalo nuevamente.
+              <strong>{codigoBuscado}</strong>. Verifica el código e inténtalo
+              nuevamente.
             </p>
           </div>
         </div>
       )}
-
-      {/* ERROR DE BÚSQUEDA */}
 
       {estadoBusqueda === "ERROR" && (
         <div
@@ -305,13 +406,10 @@ export default function EntregasBusqueda({
             className="shrink-0"
             aria-hidden="true"
           />
-
-          No fue posible realizar la búsqueda. Inténtalo
+          No fue posible realizar la búsqueda o validación. Inténtalo
           nuevamente.
         </div>
       )}
-
-      {/* RECOMENDACIÓN */}
 
       <div className="mt-4 flex items-start gap-2">
         <Info
@@ -321,9 +419,8 @@ export default function EntregasBusqueda({
         />
 
         <p className="text-xs leading-relaxed text-[#64748B]">
-          Recuerda verificar la identidad del beneficiario y
-          la orden médica antes de confirmar cualquier
-          entrega.
+          Recuerda verificar la identidad del beneficiario y la orden médica
+          antes de confirmar cualquier entrega.
         </p>
       </div>
     </section>

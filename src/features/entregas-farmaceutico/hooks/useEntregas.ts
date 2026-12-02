@@ -137,6 +137,36 @@ interface OperacionSedeEntregasResponse {
   listasParaRetiro?: ReservaApiEntrega[];
 }
 
+interface ValidarQrApiResponse {
+  mensaje?: string;
+  codigoReserva: string;
+  qrUsadoAt?: string | null;
+  medicamento?: {
+    id: number;
+    codigo?: string;
+    nombreGenerico?: string;
+    concentracion?: string | null;
+    presentacion?: string;
+  };
+  sede?: {
+    id: number;
+    nombre: string;
+    ciudad?: string;
+    direccion?: string;
+  };
+  paciente?: {
+    id: number;
+    nombreCompleto: string;
+    numeroDocumento?: string | null;
+  };
+  dependiente?: {
+    id: number;
+    nombres: string;
+    apellidos: string;
+    numeroDocumento?: string | null;
+  } | null;
+}
+
 function mapearReservaEntregaApi(item: ReservaApiEntrega): ReservaEntrega {
   const esDependiente = Boolean(item.dependiente);
   const nombreBeneficiario = esDependiente
@@ -267,6 +297,98 @@ export function useEntregas(codigoInicial = "") {
           extraerMensajeError(err, "No fue posible buscar la reserva."),
         );
       }
+    }
+  }, []);
+
+  const validarYConsumirQr = useCallback(async (qrData: string) => {
+    const limpio = qrData.trim();
+    if (!limpio) {
+      setErrorAccion("Escanea o pega el código QR de la reserva.");
+      return;
+    }
+
+    setConfirmandoEntrega(true);
+    setErrorAccion(null);
+    setMensajeConfirmacion(null);
+    setEstadoBusqueda("BUSCANDO");
+
+    try {
+      const { data } = await apiClient.post<ValidarQrApiResponse>(
+        "/reservations/farmacia/validar-qr",
+        { qrData: limpio },
+      );
+
+      const esDependiente = Boolean(data.dependiente);
+      const beneficiarioNombre = esDependiente
+        ? `${data.dependiente?.nombres ?? ""} ${data.dependiente?.apellidos ?? ""}`.trim() ||
+          data.paciente?.nombreCompleto ||
+          "Beneficiario"
+        : data.paciente?.nombreCompleto || "Paciente";
+
+      const fechaEntregaIso = data.qrUsadoAt ?? new Date().toISOString();
+
+      const reservaEntregada: ReservaEntrega = {
+        id: Date.now(),
+        codigo: data.codigoReserva,
+        qrUsadoAt: fechaEntregaIso,
+        medicamento: {
+          id: data.medicamento?.id ?? 0,
+          codigo: data.medicamento?.codigo,
+          nombre: data.medicamento?.nombreGenerico ?? "Medicamento",
+          concentracion: data.medicamento?.concentracion ?? "",
+          presentacion: data.medicamento?.presentacion ?? "",
+          cantidad: 1,
+        },
+        sede: {
+          id: data.sede?.id ?? 0,
+          nombre: data.sede?.nombre ?? "Sede asignada",
+          ciudad: data.sede?.ciudad ?? "",
+          direccion: data.sede?.direccion ?? "",
+        },
+        beneficiario: {
+          id: esDependiente
+            ? (data.dependiente?.id ?? 0)
+            : (data.paciente?.id ?? 0),
+          nombreCompleto: beneficiarioNombre,
+          numeroDocumento: esDependiente
+            ? (data.dependiente?.numeroDocumento ?? undefined)
+            : (data.paciente?.numeroDocumento ?? undefined),
+          tipo: esDependiente ? "DEPENDIENTE" : "TITULAR",
+        },
+        estado: "ENTREGADA",
+        fechaCreacion: fechaEntregaIso,
+        fechaRetiro: fechaEntregaIso,
+        fechaVencimiento: fechaEntregaIso,
+        fechaEntrega: fechaEntregaIso,
+      };
+
+      setCodigoBuscado(data.codigoReserva);
+      setReservaSeleccionada(reservaEntregada);
+      setEstadoBusqueda("ENCONTRADA");
+      setVerificaciones(VERIFICACIONES_INICIALES);
+      setMensajeConfirmacion(
+        data.mensaje ??
+          `Entrega validada para ${data.codigoReserva}. Código QR invalidado de forma permanente.`,
+      );
+      setReservas((prev) => {
+        const sinDuplicado = prev.filter(
+          (item) =>
+            item.codigo.trim().toUpperCase() !==
+            data.codigoReserva.trim().toUpperCase(),
+        );
+        return [reservaEntregada, ...sinDuplicado];
+      });
+    } catch (err: unknown) {
+      setReservaSeleccionada(null);
+      setEstadoBusqueda("ERROR");
+      setErrorAccion(
+        extraerMensajeError(
+          err,
+          "No fue posible validar el código QR de la reserva.",
+        ),
+      );
+    } finally {
+      setConfirmandoEntrega(false);
     }
   }, []);
 
@@ -521,6 +643,7 @@ export function useEntregas(codigoInicial = "") {
     hayFiltrosActivos,
 
     buscarReserva,
+    validarYConsumirQr,
     buscarLocalPorCodigo,
     limpiarBusqueda,
     actualizarVerificacion,

@@ -35,6 +35,7 @@ export default function EntregasView({
     hayFiltrosActivos,
 
     buscarReserva,
+    validarYConsumirQr,
     limpiarBusqueda,
     actualizarVerificacion,
     confirmarEntrega,
@@ -57,6 +58,7 @@ export default function EntregasView({
         estadoBusqueda={estadoBusqueda}
         cargando={cargando}
         buscarReserva={buscarReserva}
+        validarYConsumirQr={validarYConsumirQr}
         limpiarBusqueda={limpiarBusqueda}
       />
 

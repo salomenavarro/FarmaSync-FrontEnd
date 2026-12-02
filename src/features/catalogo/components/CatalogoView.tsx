@@ -248,15 +248,16 @@ function CatalogoContent() {
       (item) => item.sedeId === sedeDetalle?.id
     )?.cantidad ?? 0;
 
-  // Considera agotado en todas las sedes si no hay unidades en las sedes
-  // disponibles en el catálogo (o si el backend marca puedeActivarAlerta).
-  const agotadoEnTodas =
-    medicamentoActualDetalle !== null &&
-    (medicamentoActualDetalle.puedeActivarAlerta === true ||
-      (medicamentoActualDetalle.stockPorSede.length > 0 &&
-        medicamentoActualDetalle.stockPorSede.every(
-          (item) => item.cantidad === 0
-        )));
+  const hayAlternativasDetalle = useMemo(() => {
+    if (!medicamentoActualDetalle || !sedeDetalle) return false;
+    return todasLasSedes.some(
+      (sede) =>
+        sede.id !== sedeDetalle.id &&
+        (medicamentoActualDetalle.stockPorSede.find(
+          (item) => item.sedeId === sede.id
+        )?.cantidad ?? 0) > 0
+    );
+  }, [medicamentoActualDetalle, sedeDetalle, todasLasSedes]);
 
   // ========================================
   // VISTA DE MIS MEDICAMENTOS (?vista=guardados)
@@ -510,10 +511,12 @@ function CatalogoContent() {
                 ALERTA DE REABASTECIMIENTO
             ======================================== */}
 
-            {agotadoEnTodas && (
+            {cantidadDetalle === 0 && (
               <AlertaReabastecimiento
-                key={medicamentoActualDetalle.id}
+                key={`${medicamentoActualDetalle.id}-${sedeDetalle.id}`}
                 medicamento={medicamentoActualDetalle}
+                sedeActual={sedeDetalle}
+                sinAlternativas={!hayAlternativasDetalle}
               />
             )}
           </section>

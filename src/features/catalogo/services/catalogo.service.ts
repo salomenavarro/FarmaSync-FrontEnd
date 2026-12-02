@@ -36,6 +36,20 @@ interface MedicamentoApiResponse {
   inventarios?: InventarioApiItem[];
 }
 
+export interface AlertaStockUsuario {
+  id: number | string;
+  medicamentoId: string;
+  sedeId: number | null;
+  notificado: boolean;
+}
+
+interface AlertaStockApiItem {
+  id: number | string;
+  medicamentoId: number | string;
+  sedeId?: number | string | null;
+  notificado?: boolean;
+}
+
 export interface ConsultaCatalogoParams {
   search?: string;
   sedeId?: string;
@@ -106,7 +120,7 @@ function mapearMedicamentoYStock(raw: MedicamentoApiResponse): {
 }
 
 // Capa HTTP del catálogo: consulta medicamentos con filtros opcionales y
-// gestiona la suscripción a alertas de reabastecimiento.
+// gestiona la suscripción y consulta de alertas de reabastecimiento.
 export const catalogoService = {
   async listarCatalogo(
     params?: ConsultaCatalogoParams
@@ -158,7 +172,33 @@ export const catalogoService = {
     };
   },
 
-  async activarAlertaStock(medicamentoId: string): Promise<void> {
-    await apiClient.post(`/medicines/${medicamentoId}/alertas`);
+  async activarAlertaStock(
+    medicamentoId: string,
+    sedeId?: number,
+  ): Promise<void> {
+    await apiClient.post(
+      `/medicines/${medicamentoId}/alertas`,
+      sedeId !== undefined ? { sedeId } : {},
+    );
+  },
+
+  async obtenerMisAlertas(): Promise<AlertaStockUsuario[]> {
+    const response = await apiClient.get<AlertaStockApiItem[]>(
+      "/medicines/alertas/mias",
+    );
+
+    const items = Array.isArray(response.data) ? response.data : [];
+
+    return items
+      .filter((item) => item.notificado !== true)
+      .map((item) => ({
+        id: item.id,
+        medicamentoId: String(item.medicamentoId),
+        sedeId:
+          item.sedeId !== null && item.sedeId !== undefined
+            ? Number(item.sedeId)
+            : null,
+        notificado: Boolean(item.notificado),
+      }));
   },
 };
